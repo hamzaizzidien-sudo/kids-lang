@@ -31,6 +31,16 @@ for (const pack of bundle.packs) {
 }
 for (const c of bundle.concepts) if (c.sfx) audioRefs.add(c.sfx);
 
+/** Concept art is folded paper: flat polygons, drawn in order. The app draws them itself. */
+const facets = (ref: string) => {
+  const svg = readFileSync(join(contentRoot, ref), "utf8");
+  const found = [...svg.matchAll(/<polygon points="([^"]+)" fill="([^"]+)" \/>/g)];
+  if (found.length !== (svg.match(/<(?!\/?svg)[a-z]/g) ?? []).length || !found.length) {
+    throw new Error(`${ref}: concept art may only contain <polygon points fill /> shapes`);
+  }
+  return found.map(([, points, fill]) => ({ points, fill }));
+};
+
 const packs = bundle.manifest.shippedPacks.map((lang) =>
   join(contentRoot, "packs", lang, "pack.json"),
 );
@@ -52,6 +62,11 @@ ${[...audioRefs]
   .sort()
   .map((ref) => `  "${ref}": ${req(join(contentRoot, ref))},`)
   .join("\n")}
+};
+
+/** Concept art ref → facets in a 100 × 100 box. */
+export const conceptArt: Record<string, ReadonlyArray<{ points: string; fill: string }>> = {
+${bundle.concepts.map((c) => `  "${c.art}": ${JSON.stringify(facets(c.art))},`).join("\n")}
 };
 `;
 

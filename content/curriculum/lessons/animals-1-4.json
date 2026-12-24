@@ -1,0 +1,8 @@
+{
+  "id": "animals-1-4",
+  "unitId": "animals",
+  "level": 1,
+  "kind": "new",
+  "teaches": ["animal.rabbit", "animal.cow"],
+  "estimatedMinutes": 5
+}

@@ -19,6 +19,11 @@ export const ExerciseTemplate = z.enum([
   "popBubbles",
   "singAlong",
   "storyMoment",
+  "meet",
+  "paperPairs",
+  "hideAndSeek",
+  "whatsMissing",
+  "shadowMatch",
 ]);
 export type ExerciseTemplate = z.infer<typeof ExerciseTemplate>;
 
@@ -64,12 +69,32 @@ export const Exercise = z.strictObject({
 export type Exercise = z.infer<typeof Exercise>;
 export type ExerciseInput = z.input<typeof Exercise>;
 
-export const Lesson = z.strictObject({
-  id: Slug,
-  unitId: Slug,
-  exercises: z.array(Exercise),
-  estimatedMinutes: z.number().positive(),
-});
+/**
+ * new: teaches words. practice: revises the level so far. bigFold: ends a level.
+ * The engine mixes the activities, so most lessons don't list exercises.
+ */
+export const LessonKind = z.enum(["new", "practice", "bigFold"]);
+export type LessonKind = z.infer<typeof LessonKind>;
+
+/** Characters the lesson mixer gives lines to: every taught word needs audio from both. */
+export const MIXER_SPEAKERS = ["guide", "cheerleader"] as const satisfies readonly CharacterId[];
+
+export const Lesson = z
+  .strictObject({
+    id: Slug,
+    unitId: Slug,
+    level: z.number().int().min(1).default(1),
+    kind: LessonKind.default("new"),
+    /** Words met for the first time in this lesson. */
+    teaches: z.array(ConceptId).default([]),
+    /** Hand-written exercises, for special lessons. Leave out to let the engine mix them. */
+    exercises: z.array(Exercise).default([]),
+    estimatedMinutes: z.number().positive(),
+  })
+  .refine((l) => l.kind !== "new" || l.teaches.length > 0 || l.exercises.length > 0, {
+    message: 'a "new" lesson must teach at least one word',
+    path: ["teaches"],
+  });
 export type Lesson = z.infer<typeof Lesson>;
 
 export const LessonRef = z.strictObject({ id: Slug });

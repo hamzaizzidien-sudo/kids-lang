@@ -1,0 +1,6 @@
+{
+  "id": "animal.frog",
+  "art": "art/placeholder_animal.frog.svg",
+  "sfx": "audio/sfx/placeholder_animal.frog.wav",
+  "tags": ["animal"]
+}

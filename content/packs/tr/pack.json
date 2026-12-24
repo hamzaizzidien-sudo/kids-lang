@@ -83,6 +83,26 @@
       "review": {
         "status": "draft"
       }
+    },
+    "animal.sheep": {
+      "text": "koyun",
+      "audio": {
+        "guide": "audio/tr/placeholder_guide_animal.sheep.wav",
+        "cheerleader": "audio/tr/placeholder_cheerleader_animal.sheep.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "animal.frog": {
+      "text": "kurbağa",
+      "audio": {
+        "guide": "audio/tr/placeholder_guide_animal.frog.wav",
+        "cheerleader": "audio/tr/placeholder_cheerleader_animal.frog.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
     }
   }
 }
