@@ -99,6 +99,30 @@
       "review": {
         "status": "draft"
       }
+    },
+    "animal.sheep": {
+      "text": "mouton",
+      "article": "le",
+      "gender": "m",
+      "audio": {
+        "guide": "audio/fr/placeholder_guide_animal.sheep.wav",
+        "cheerleader": "audio/fr/placeholder_cheerleader_animal.sheep.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "animal.frog": {
+      "text": "grenouille",
+      "article": "la",
+      "gender": "f",
+      "audio": {
+        "guide": "audio/fr/placeholder_guide_animal.frog.wav",
+        "cheerleader": "audio/fr/placeholder_cheerleader_animal.frog.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
     }
   }
 }

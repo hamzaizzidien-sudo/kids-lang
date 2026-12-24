@@ -6,7 +6,12 @@ import { initReactI18next } from "react-i18next";
 export const enGB = {
   profiles: { title: "Who's playing?", add: "Add a child", grownUps: "Grown-ups" },
   language: { title: "Which language shall we learn?" },
-  world: { intro: "Let's explore {{unit}}!", soon: "Coming soon", home: "Back to players" },
+  world: {
+    intro: "Let's explore {{unit}}!",
+    soon: "Coming soon",
+    home: "Back to players",
+    smooth: "Smooth the fold",
+  },
   units: {
     "hello-goodbye": "Hello and goodbye",
     colours: "Colours",
@@ -20,7 +25,15 @@ export const enGB = {
     feelings: "Feelings",
   },
   lesson: {
+    meet: "Look! This is…",
     listenTap: "Can you find…",
+    shadowMatch: "Whose shadow is this? Find…",
+    hideAndSeek: "Somebody is hiding! Where is…",
+    whoSaidIt: "Who said this one?",
+    whatsMissingLook: "Look carefully! One is folding away.",
+    whatsMissing: "What's missing? Find its word!",
+    paperPairs: "Find the word and the picture that match!",
+    next: "Carry on",
     dragMatch: "Listen, and drag each word to its picture!",
     sayIt: "Can you say…",
     sayItTurn: "Your turn! Tap the microphone and say it.",

@@ -4,7 +4,7 @@ This is a gamified language-learning app for young children, in the spirit of Du
 **Launch scope:** ages 3–5, teaching Spanish, French, Arabic and Turkish to English (UK) speakers.
 **Later updates:** ages 5–8 (with avatars), then ages 8–12 (with an avatar designer).
 
-The full product plan lives in a separate planning doc. This file has everything you need to build. When this brief and the code disagree, ask before changing direction.
+The full product plan is the blueprint: https://claude.ai/artifact/1EpfRKVq7pNHC5VzwrXwHe (course size, activities, games, rewards, revision and build order). This file has everything you need to build. When this brief and the code disagree, ask before changing direction.
 
 ---
 
@@ -77,7 +77,8 @@ Concept {
 }
 
 Unit     { id, title (UI-language key), theme, worldArt, lessons: LessonRef[], ageBands: AgeBand[] }
-Lesson   { id, unitId, exercises: Exercise[], estimatedMinutes }
+Lesson   { id, unitId, level, kind: "new" | "practice" | "bigFold", teaches: ConceptId[], estimatedMinutes,
+           exercises?: Exercise[] }   // only for hand-written lessons; the engine mixes the rest
 Exercise { id, template: ExerciseTemplate, targets: ConceptId[], distractors?: ConceptId[], params?: {...} }
 
 // Per language
@@ -123,14 +124,16 @@ Fail the build if any of these is true:
 ## 5. Engine (`packages/engine`)
 
 - `createSession(profile, lesson, pack, progress) → Session` gives a deterministic sequence of exercise *states*, ready to render.
-- `answer(session, choice) → { correct, feedback: "celebrate" | "oops-retry", next }`. On a wrong answer in 3–5, the same exercise repeats with the correct item highlighted.
-- **Spaced repetition:** a strength score per (child, concept), which rises on correct answers and decays over time. Weak concepts are mixed into later lessons as review.
+- `answer(session, choice) → { correct, feedback: "celebrate" | "oops-retry" | "carry-on", next }`. On a wrong answer in 3–5, the same exercise repeats with the correct item highlighted.
+- **Lesson mixer (`mixer.ts`):** each lesson introduces its new words (`meet`), then plays 5 different activities. Speaking is always included, and two lessons in a row never open the same way.
+- **Spaced repetition (`progress.ts`):** each (child, language, word) climbs steps. It is **known** after first-try recall on 3 different days in at least 2 activities, then returns after 7, 14, 30 and 60 days. A miss drops two steps. `sayIt` and `paperPairs` are practice, never proof.
+- **Revision placement:** due words appear at random points, weighted to the most overdue: 1 of 5 activities in a new lesson (2 with a backlog), 3 of 5 in practice, all 5 in a Big Fold.
 - Seedable randomness, so tests are deterministic.
 - Each template is a pure function: `(exercise, pack, profile) → ExerciseViewModel`.
 
 ### Launch templates (3–5)
 `listenTap`, `whoSaidIt`, `dragMatch`, `sayIt`, `popBubbles`, `singAlong`, `storyMoment`.
-**Build first:** `listenTap`, `dragMatch`, `sayIt`.
+**Built:** `meet`, `listenTap`, `dragMatch`, `sayIt`, `paperPairs`, `hideAndSeek`, `whoSaidIt`, `whatsMissing`, `shadowMatch`. The blueprint lists the rest.
 
 ---
 
@@ -203,7 +206,7 @@ interface CharacterController {
 
 ## 9. UX rules for 3–5
 
-- At most 3 choices per screen, and one action.
+- At most 3 choices per screen, and one action. Paper pairs is the one exception: 4 cards.
 - Touch targets of at least 64pt. Tolerate imprecise taps.
 - Every prompt has a large replay-audio button.
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.

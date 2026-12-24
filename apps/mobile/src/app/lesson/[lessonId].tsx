@@ -1,4 +1,4 @@
-import type { ConceptId } from "@kids-lang/content-schema";
+import type { CharacterId, ConceptId, Lesson } from "@kids-lang/content-schema";
 import { PaperCharacter, type CharacterController } from "@kids-lang/characters";
 import {
   answer,
@@ -13,7 +13,15 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { getPack, getProfile, lessons, speechLocale } from "../../content";
+import {
+  SMOOTH_FOLD,
+  getPack,
+  getProfile,
+  lessons,
+  speechLocale,
+  wordsBefore,
+} from "../../content";
+import { HideAndSeek, Meet, PaperPairs, WhatsMissing, WhoSaidIt } from "../../lesson/activities";
 import { DragMatch, ListenTap, SayIt } from "../../lesson/exercises";
 import { audio, ttsRef } from "../../lib/audio";
 import { Screen } from "../../lib/Screen";
@@ -21,34 +29,39 @@ import { learningFor, useActiveProfile, useApp } from "../../lib/store";
 
 const NEXT_DELAY_MS = 900;
 const LISTEN_MS = 1800;
+/** What's missing? shows every picture at least this long, even if speech is unavailable. */
+const LOOK_MS = 2000;
 
 /** Lesson player. Wrong answers never end the lesson; leaving needs a hold (CLAUDE.md §9). */
 export default function LessonScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const profile = useActiveProfile();
-  const lesson = lessons.get(lessonId);
+  const lesson = lessonId === SMOOTH_FOLD.id ? SMOOTH_FOLD : lessons.get(lessonId);
   if (!profile?.lang || !lesson) return <Redirect href="/world" />;
-  return <LessonPlayer key={lessonId} lessonId={lesson.id} lang={profile.lang} />;
+  return <LessonPlayer key={lessonId} lesson={lesson} lang={profile.lang} />;
 }
 
-function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
+function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const { t } = useTranslation();
   const profile = useActiveProfile()!;
   const finishLesson = useApp((s) => s.finishLesson);
   const pack = getPack(lang);
   const ageBand = getProfile(profile.ageBand);
 
-  const [session, setSession] = useState<Session>(() =>
-    createSession(ageBand, lessons.get(lessonId)!, pack, learningFor(profile, lang).progress, {
-      seed: Date.now(),
-    }),
-  );
+  const [session, setSession] = useState<Session>(() => {
+    const { progress, lastOpener } = learningFor(profile, lang);
+    const met = wordsBefore(lesson);
+    return createSession(ageBand, lesson, pack, progress, { seed: Date.now(), met, lastOpener });
+  });
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [kikoVisible, setKikoVisible] = useState(false);
   const [listening, setListening] = useState(false);
+  const [foldedAway, setFoldedAway] = useState(false);
   const narrator = useRef<CharacterController>(null);
   const kiko = useRef<CharacterController>(null);
+  /** Who said it? puts its two speakers in the activity itself. */
+  const cast = useRef(new Map<CharacterId, CharacterController>());
   const alive = useRef(true);
 
   const state = session.current;
@@ -70,22 +83,53 @@ function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** The character who leads this exercise. */
+  const lead = (v: ExerciseView) =>
+    v.template === "whoSaidIt" ? cast.current.get(v.answer) : (narrator.current ?? undefined);
+
+  /** Says the target-language part again, for a replay or a gentle retry. */
+  const sayWords = async (v: ExerciseView) => {
+    if ("prompt" in v) await narrator.current?.talk(v.prompt.audio);
+    if (v.template !== "whoSaidIt") return;
+    for (const { character, word } of v.sayings) {
+      if (!alive.current) return;
+      await cast.current.get(character)?.talk(word.audio);
+    }
+  };
+
   const prompt = useCallback(
     async (v: ExerciseView) => {
       const n = narrator.current;
-      if (!n || !alive.current) return;
-      n.setMood("wave");
-      if (v.template === "listenTap") {
-        await n.talk(speak(t("lesson.listenTap"), v.speaker));
-        await n.talk(v.prompt.audio);
-      } else if (v.template === "sayIt") {
-        await n.talk(speak(t("lesson.sayIt"), v.speaker));
-        await n.talk(v.prompt.audio);
-        await n.talk(speak(t("lesson.sayItTurn"), v.speaker));
-      } else {
-        await n.talk(speak(t("lesson.dragMatch"), v.speaker));
+      const say = async (key: string) => n?.talk(speak(t(`lesson.${key}`), v.speaker));
+      if (!alive.current) return;
+      n?.setMood("wave");
+      switch (v.template) {
+        case "whoSaidIt":
+          await sayWords(v);
+          if (alive.current) await audio.play(speak(t("lesson.whoSaidIt")));
+          return;
+        case "whatsMissing":
+          await Promise.all([say("whatsMissingLook"), wait(LOOK_MS)]);
+          if (!alive.current) return;
+          setFoldedAway(true);
+          await say("whatsMissing");
+          break;
+        case "meet":
+          await say("meet");
+          await sayWords(v);
+          await wait(400);
+          if (alive.current) await sayWords(v);
+          break;
+        case "sayIt":
+          await say("sayIt");
+          await sayWords(v);
+          await say("sayItTurn");
+          break;
+        default:
+          await say(v.template);
+          await sayWords(v);
       }
-      if (alive.current) n.setMood("listening");
+      if (alive.current) n?.setMood("listening");
     },
     [speak, t],
   );
@@ -93,6 +137,7 @@ function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
   // Speak each new exercise once the narrator has unfolded.
   const index = session.index;
   useEffect(() => {
+    setFoldedAway(false);
     if (!ready || !view) return;
     const timer = setTimeout(() => void prompt(view), 1300);
     return () => clearTimeout(timer);
@@ -106,20 +151,22 @@ function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
     audio.stop();
     const result = answer(session, choice);
     try {
-      if (result.correct) {
+      if (result.feedback === "carry-on") {
+        setSession(result.next);
+      } else if (result.correct) {
         setKikoVisible(false);
         const praise = t("lesson.correct") as unknown as string[];
         const line = praise[result.next.index % praise.length]!;
         const moved = result.next.index !== session.index || result.next.complete;
         if (!moved) {
-          // dragMatch: one word placed, more to go.
+          // One word matched, more to go.
           setSession(result.next);
           narrator.current?.tapReaction();
           return;
         }
         await Promise.all([
-          narrator.current?.celebrate(),
-          narrator.current?.talk(speak(line, view!.speaker)),
+          lead(state.view)?.celebrate(),
+          lead(state.view)?.talk(speak(line, state.view.speaker)),
         ]);
         await wait(NEXT_DELAY_MS);
         if (!alive.current) return;
@@ -134,7 +181,7 @@ function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
           kiko.current?.oops(),
           kiko.current?.talk(speak(t("lesson.oops"), "silly")),
         ]);
-        if (view?.template === "listenTap") await narrator.current?.talk(view.prompt.audio);
+        await sayWords(state.view);
         narrator.current?.setMood("listening");
       }
     } finally {
@@ -143,10 +190,16 @@ function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
   };
 
   const finish = (done: Session) => {
-    finishLesson(lessonId, done.progress, done.reward.sticker);
+    const onPath = lesson.id !== SMOOTH_FOLD.id;
+    finishLesson({
+      lessonId: onPath ? lesson.id : undefined,
+      progress: done.progress,
+      sticker: done.reward.sticker,
+      opener: done.opener,
+    });
     router.replace({
       pathname: "/reward",
-      params: { lessonId, sticker: done.reward.sticker ?? "" },
+      params: { lessonId: lesson.id, sticker: done.reward.sticker ?? "" },
     });
   };
 
@@ -161,6 +214,9 @@ function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
   };
 
   const playWord = (w: WordView) => void narrator.current?.talk(w.audio);
+  const tap = (conceptId: ConceptId) => void respond({ type: "tap", conceptId });
+  const drop = (word: ConceptId, picture: ConceptId) =>
+    void respond({ type: "drop", word, picture });
   const progress = useMemo(() => session.exercises.map((_, i) => i < session.index), [session]);
 
   if (!view || !state) return null;
@@ -181,32 +237,63 @@ function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
       </View>
 
       <View style={styles.stage}>
-        <PaperCharacter
-          key={`${view.speaker}`}
-          ref={narrator}
-          character={view.speaker}
-          mood="wave"
-          size={150}
-        />
+        {view.template === "whoSaidIt" ? (
+          <View />
+        ) : (
+          <PaperCharacter
+            key={view.speaker}
+            ref={narrator}
+            character={view.speaker}
+            mood="wave"
+            size={150}
+          />
+        )}
         {kikoVisible && <PaperCharacter ref={kiko} character="silly" mood="oops" size={110} />}
         <ReplayAudioButton onPress={() => !busy && void prompt(view)} />
       </View>
 
       <View style={styles.exercise}>
-        {view.template === "listenTap" && (
-          <ListenTap
+        {view.template === "meet" && (
+          <Meet
             {...common}
+            key={index}
             state={{ ...state, view }}
-            onTap={(id: ConceptId) => void respond({ type: "tap", conceptId: id })}
+            onNext={() => void respond({ type: "next" })}
           />
         )}
-        {view.template === "dragMatch" && (
-          <DragMatch
+        {(view.template === "listenTap" || view.template === "shadowMatch") && (
+          <ListenTap {...common} state={{ ...state, view }} onTap={tap} />
+        )}
+        {view.template === "hideAndSeek" && (
+          <HideAndSeek {...common} state={{ ...state, view }} onTap={tap} />
+        )}
+        {view.template === "whoSaidIt" && (
+          <WhoSaidIt
+            {...common}
+            state={{ ...state, view }}
+            cast={cast.current}
+            onPick={(character) => void respond({ type: "character", character })}
+          />
+        )}
+        {view.template === "whatsMissing" && (
+          <WhatsMissing
+            {...common}
+            state={{ ...state, view }}
+            foldedAway={foldedAway}
+            playWord={playWord}
+            onDrop={drop}
+          />
+        )}
+        {view.template === "paperPairs" && (
+          <PaperPairs
             {...common}
             state={{ ...state, view }}
             playWord={playWord}
-            onDrop={(word, picture) => void respond({ type: "drop", word, picture })}
+            onPair={(keys) => void respond({ type: "pair", keys })}
           />
+        )}
+        {view.template === "dragMatch" && (
+          <DragMatch {...common} state={{ ...state, view }} playWord={playWord} onDrop={drop} />
         )}
         {view.template === "sayIt" && (
           <SayIt
@@ -222,8 +309,10 @@ function LessonPlayer({ lessonId, lang }: { lessonId: string; lang: string }) {
 }
 
 function clipsFor(v: ExerciseView): string[] {
-  if (v.template === "dragMatch") return v.words.map((w) => w.audio);
-  return [v.prompt.audio];
+  if ("prompt" in v) return [v.prompt.audio];
+  if (v.template === "whoSaidIt") return v.sayings.map((s) => s.word.audio);
+  if (v.template === "paperPairs") return v.cards.map((c) => c.word.audio);
+  return v.words.map((w) => w.audio);
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

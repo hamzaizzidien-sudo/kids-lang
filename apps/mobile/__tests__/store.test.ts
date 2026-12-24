@@ -10,14 +10,21 @@ describe("local profiles", () => {
       const id = addProfile("  Bee  ", "silly");
       selectProfile(id);
       setLanguage("tr");
-      finishLesson("animals-1", { "animal.cat": { strength: 0.4, lastSeen: 1 } }, "animal.cat");
+      finishLesson({
+        lessonId: "animals-1-1",
+        progress: { "animal.cat": { step: 1, dueDay: 2, activities: ["listenTap"] } },
+        sticker: "animal.cat",
+        opener: "listenTap",
+      });
+      finishLesson({ progress: {}, opener: "shadowMatch" });
       setLanguage("fr");
     });
     const p = useApp.getState().profiles[0]!;
     expect(p).toMatchObject({ nickname: "Bee", avatar: "silly", ageBand: "3-5", lang: "fr" });
     expect(learningFor(p, "tr")).toMatchObject({
-      completedLessons: ["animals-1"],
+      completedLessons: ["animals-1-1"],
       stickers: ["animal.cat"],
+      lastOpener: "shadowMatch",
     });
     expect(learningFor(p, "fr").completedLessons).toEqual([]);
   });
@@ -28,7 +35,7 @@ describe("local profiles", () => {
       const id = s.addProfile("Kit", "calm");
       s.selectProfile(id);
       s.setLanguage("es");
-      s.finishLesson("animals-1", {});
+      s.finishLesson({ lessonId: "animals-1-1", progress: {} });
       s.resetProgress(id);
     });
     expect(useApp.getState().profiles[0]!.learning).toEqual({});

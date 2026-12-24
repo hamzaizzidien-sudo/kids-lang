@@ -1,47 +1,103 @@
 import { resolve } from "node:path";
-import type { AgeBandProfile, LanguagePack, Lesson } from "@kids-lang/content-schema";
+import {
+  Exercise,
+  type AgeBandProfile,
+  type ExerciseTemplate,
+  type LanguagePack,
+  type Lesson,
+} from "@kids-lang/content-schema";
 import { loadContent } from "@kids-lang/content-schema/node";
 import { describe, expect, it } from "vitest";
 import {
   EngineError,
-  HALF_LIFE_DAYS,
+  GAP_DAYS,
+  KNOWN_STEP,
+  MIXABLE,
   answer,
   createRng,
   createSession,
+  dayOf,
+  dueWords,
+  isKnown,
   recordAnswer,
+  recordMeeting,
   shuffle,
-  strengthAt,
-  weakConcepts,
   type Choice,
+  type ExerciseView,
   type Progress,
   type Session,
 } from "../src";
 
 const { bundle } = loadContent(resolve(import.meta.dirname, "../../../content"));
 const profile = bundle.profiles.find((p) => p.id === "3-5")!;
-const lesson = bundle.lessons.find((l) => l.id === "animals-1")!;
+const lessons = bundle.units
+  .find((u) => u.id === "animals")!
+  .lessons.map((ref) => bundle.lessons.find((l) => l.id === ref.id)!);
+const [first, second, practice] = lessons as [Lesson, Lesson, Lesson];
+const bigFold = lessons.at(-1)!;
+const metBefore = (lesson: Lesson) =>
+  lessons.slice(0, lessons.indexOf(lesson)).flatMap((l) => l.teaches);
 const pack = (lang: string) => bundle.packs.find((p) => p.lang === lang)!;
 const DAY = 24 * 60 * 60 * 1000;
-const NOW = Date.UTC(2026, 9, 1);
+const NOW = Date.UTC(2026, 9, 1, 12);
+const SEEDS = Array.from({ length: 60 }, (_, i) => i);
 
-/** Plays the whole session with correct answers; returns every state seen. */
-function playPerfect(session: Session): Session[] {
-  const seen = [session];
-  while (!session.complete) {
-    session = answer(session, rightChoice(session), NOW).next;
-    seen.push(session);
-  }
-  return seen;
+const play = (lesson: Lesson, seed = 1, progress: Progress = {}, now = NOW, lang = "es") =>
+  createSession(profile, lesson, pack(lang), progress, { seed, now, met: metBefore(lesson) });
+
+/** A one-exercise lesson, to test an activity on its own. */
+function only(template: ExerciseTemplate, extra: object = {}): Session {
+  const ex = Exercise.parse({
+    id: "x",
+    template,
+    targets: ["animal.cat"],
+    distractors: ["animal.dog", "animal.fish"],
+    ...extra,
+  });
+  return createSession(
+    profile,
+    { ...first, exercises: [ex] },
+    pack("tr"),
+    {},
+    { seed: 3, now: NOW },
+  );
+}
+
+function viewOf<T extends ExerciseTemplate>(s: Session, template: T) {
+  const view = s.current!.view;
+  if (view.template !== template) throw new Error(`expected ${template}, got ${view.template}`);
+  return view as Extract<ExerciseView, { template: T }>;
 }
 
 function rightChoice(session: Session): Choice {
   const { view, matched } = session.current!;
-  if (view.template === "listenTap") return { type: "tap", conceptId: view.answer };
-  if (view.template === "dragMatch") {
-    const word = view.words.find((w) => !matched.includes(w.conceptId))!.conceptId;
-    return { type: "drop", word, picture: word };
+  switch (view.template) {
+    case "meet":
+      return { type: "next" };
+    case "listenTap":
+    case "shadowMatch":
+    case "hideAndSeek":
+      return { type: "tap", conceptId: view.answer };
+    case "whoSaidIt":
+      return { type: "character", character: view.answer };
+    case "whatsMissing":
+      return { type: "drop", word: view.answer, picture: view.answer };
+    case "dragMatch": {
+      const word = view.words.find((w) => !matched.includes(w.conceptId))!.conceptId;
+      return { type: "drop", word, picture: word };
+    }
+    case "paperPairs": {
+      const id = view.cards.find((c) => !matched.includes(c.word.conceptId))!.word.conceptId;
+      return { type: "pair", keys: [`sound-${id}`, `picture-${id}`] };
+    }
+    case "sayIt":
+      return { type: "say" };
   }
-  return { type: "say" };
+}
+
+function playPerfect(session: Session, now = NOW): Session {
+  while (!session.complete) session = answer(session, rightChoice(session), now).next;
+  return session;
 }
 
 describe("rng", () => {
@@ -55,269 +111,358 @@ describe("rng", () => {
   });
 });
 
-describe("spaced repetition", () => {
-  it("raises strength on correct answers and lowers it on wrong ones", () => {
-    let p: Progress = {};
-    p = recordAnswer(p, "animal.cat", true, NOW);
-    const afterOne = strengthAt(p, "animal.cat", NOW);
-    p = recordAnswer(p, "animal.cat", true, NOW);
-    expect(strengthAt(p, "animal.cat", NOW)).toBeGreaterThan(afterOne);
-    p = recordAnswer(p, "animal.cat", false, NOW);
-    expect(strengthAt(p, "animal.cat", NOW)).toBeLessThan(afterOne * 2);
+describe("revision schedule", () => {
+  const CAT = "animal.cat";
+  const right = (p: Progress, day: number, template: ExerciseTemplate = "listenTap") =>
+    recordAnswer(p, CAT, template, true, NOW + day * DAY);
+  const known = () => right(right(right({}, 0), 1, "shadowMatch"), 4);
+
+  it("calls a word known after 3 different days in 2 different activities", () => {
+    let p = right({}, 0);
+    expect(p[CAT]).toMatchObject({ step: 1, dueDay: dayOf(NOW) + 1 });
+    p = right(p, 1);
+    expect(isKnown(p, CAT)).toBe(false);
+    p = right(p, 4, "dragMatch");
+    expect(p[CAT]).toMatchObject({ step: KNOWN_STEP, dueDay: dayOf(NOW) + 4 + 7 });
+    expect(isKnown(p, CAT)).toBe(true);
   });
 
-  it("decays by half every half-life and never before it was seen", () => {
-    const p = { "animal.cat": { strength: 0.8, lastSeen: NOW } };
-    expect(strengthAt(p, "animal.cat", NOW + HALF_LIFE_DAYS * DAY)).toBeCloseTo(0.4);
-    expect(strengthAt(p, "animal.cat", NOW - DAY)).toBe(0.8);
-    expect(strengthAt(p, "animal.dog", NOW)).toBe(0);
+  it("does not count two right answers on the same day twice", () => {
+    expect(right(right({}, 0), 0, "dragMatch")[CAT]!.step).toBe(1);
   });
 
-  it("lists weak concepts weakest first", () => {
-    const p: Progress = {
-      "animal.cat": { strength: 0.9, lastSeen: NOW },
-      "animal.dog": { strength: 0.3, lastSeen: NOW },
-      "animal.cow": { strength: 0.9, lastSeen: NOW - 30 * DAY },
-      "animal.fish": { strength: 0.3, lastSeen: NOW },
+  it("needs a second kind of activity before a word is known", () => {
+    const same = right(right(right({}, 0), 1), 4);
+    expect(isKnown(same, CAT)).toBe(false);
+    expect(same[CAT]!.dueDay).toBe(dayOf(NOW) + 5);
+    expect(isKnown(right(same, 5, "whoSaidIt"), CAT)).toBe(true);
+  });
+
+  it("stretches the gaps, and only for words recalled when due", () => {
+    expect(right(known(), 6)[CAT]!.step).toBe(KNOWN_STEP);
+    let p = known();
+    let day = 4;
+    for (let step = KNOWN_STEP; step < GAP_DAYS.length + 2; step++) {
+      const gap = p[CAT]!.dueDay - dayOf(NOW) - day;
+      expect(gap).toBe(GAP_DAYS[Math.min(step, GAP_DAYS.length - 1)]);
+      day += gap;
+      p = right(p, day);
+    }
+    expect(p[CAT]!.step).toBe(GAP_DAYS.length - 1);
+  });
+
+  it("moves a missed word back two steps and brings it back tomorrow", () => {
+    let p = recordAnswer(known(), CAT, "listenTap", false, NOW + 11 * DAY);
+    expect(p[CAT]).toMatchObject({ step: 1, dueDay: dayOf(NOW) + 12 });
+    expect(isKnown(p, CAT)).toBe(false);
+    p = right(p, 11);
+    expect(p[CAT]!.step).toBe(1);
+    expect(recordAnswer({}, CAT, "listenTap", false, NOW)[CAT]!.step).toBe(0);
+  });
+
+  it("treats speaking and pairs as practice, not proof", () => {
+    const p = recordAnswer({}, CAT, "sayIt", true, NOW);
+    expect(p[CAT]).toEqual({ step: 0, dueDay: dayOf(NOW), activities: [] });
+    expect(recordMeeting(p, CAT, NOW + DAY)).toBe(p);
+  });
+
+  it("lists due words, most overdue first", () => {
+    const at = (dueDay: number) => ({ step: 1, dueDay: dayOf(NOW) + dueDay, activities: [] });
+    const p: Progress = { a: at(1), b: at(0), c: at(-5), d: at(0) };
+    expect(dueWords(p, NOW)).toEqual(["c", "b", "d"]);
+  });
+});
+
+describe("lesson mixer", () => {
+  const activities = (s: Session) => s.exercises.filter((e) => e.template !== "meet");
+
+  it("introduces new words, then plays 5 different activities including speaking", () => {
+    for (const lesson of lessons) {
+      for (const seed of SEEDS) {
+        const s = play(lesson, seed);
+        const played = activities(s).map((e) => e.template);
+        expect(played).toHaveLength(5);
+        expect(new Set(played).size).toBe(5);
+        expect(played).toContain("sayIt");
+        expect(played[0]).not.toBe("sayIt");
+        expect(s.exercises.length - played.length).toBe(lesson.teaches.length);
+      }
+    }
+  });
+
+  it("uses every activity across a level, and never opens two lessons the same way", () => {
+    for (const seed of SEEDS) {
+      let lastOpener: ExerciseTemplate | undefined;
+      for (const lesson of lessons) {
+        const s = createSession(
+          profile,
+          lesson,
+          pack("fr"),
+          {},
+          {
+            seed: seed * 100 + lessons.indexOf(lesson),
+            now: NOW,
+            met: metBefore(lesson),
+            lastOpener,
+          },
+        );
+        expect(s.opener).toBeDefined();
+        expect(s.opener).not.toBe(lastOpener);
+        lastOpener = s.opener;
+      }
+    }
+    const seen = new Set(SEEDS.flatMap((s) => activities(play(second, s)).map((e) => e.template)));
+    expect(seen).toEqual(new Set(MIXABLE));
+  });
+
+  it("shows each new word in at least 3 activities", () => {
+    for (const lesson of lessons.filter((l) => l.kind === "new")) {
+      for (const seed of SEEDS) {
+        const text = activities(play(lesson, seed)).map((e) => JSON.stringify(e));
+        for (const word of lesson.teaches) {
+          expect(text.filter((t) => t.includes(`"${word}"`)).length).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+
+  it("never offers more than 3 choices, or a word the child hasn't met", () => {
+    for (const lesson of lessons) {
+      const allowed = [...metBefore(lesson), ...lesson.teaches];
+      for (const seed of SEEDS) {
+        for (const e of activities(play(lesson, seed))) {
+          const used = JSON.stringify(e).match(/animal\.[a-z]+(?=")/g) ?? [];
+          for (const id of used) expect(allowed).toContain(id);
+          if ("choices" in e) expect(e.choices.length).toBeLessThanOrEqual(3);
+        }
+      }
+    }
+  });
+
+  it("gives revision 1 slot in a new lesson, 3 in practice and all 5 in a Big Fold", () => {
+    const count = (l: Lesson, p: Progress = {}) =>
+      play(l, 5, p).exercises.filter((e) => e.review).length;
+    expect(count(first)).toBe(0);
+    expect(count(second)).toBe(1);
+    expect(count(practice)).toBe(3);
+    expect(count(bigFold)).toBe(5);
+    const overdue = Object.fromEntries(
+      metBefore(bigFold)
+        .slice(0, 6)
+        .map((id) => [id, { step: 1, dueDay: 0, activities: [] }]),
+    );
+    expect(count(lessons[6]!, overdue)).toBe(2);
+  });
+
+  it("picks overdue words most often, but at random and in random places", () => {
+    const today = dayOf(NOW);
+    const progress: Progress = {
+      "animal.cat": { step: 1, dueDay: today - 20, activities: [] },
+      "animal.dog": { step: 1, dueDay: today, activities: [] },
+      "animal.fish": { step: 4, dueDay: today + 9, activities: [] },
     };
-    expect(weakConcepts(p, NOW)).toEqual(["animal.cow", "animal.dog", "animal.fish"]);
+    const picks = SEEDS.map((seed) => {
+      const s = play(lessons[4]!, seed, progress);
+      const at = s.exercises.findIndex((e) => e.review);
+      return { at, text: JSON.stringify(s.exercises[at]) };
+    });
+    expect(new Set(picks.map((p) => p.at)).size).toBeGreaterThan(2);
+    expect(Math.min(...picks.map((p) => p.at))).toBeGreaterThan(2);
+    const cat = picks.filter((p) => p.text.includes('"animal.cat"')).length;
+    expect(cat).toBeGreaterThan(SEEDS.length / 2);
+  });
+
+  it("explains itself when it can't build a lesson", () => {
+    const mute: LanguagePack = structuredClone(pack("fr"));
+    delete mute.lexemes["animal.cat"]!.audio.guide;
+    expect(() => createSession(profile, first, mute)).toThrow(/no word or audio for "animal.cat"/);
+    expect(() => createSession(profile, practice, pack("fr"))).toThrow(/at least 2 words/);
+    const none: AgeBandProfile = { ...profile, allowedTemplates: ["meet"] };
+    expect(() => createSession(none, first, pack("fr"))).toThrow(/No activities allowed/);
+    const quiet: AgeBandProfile = { ...profile, allowedTemplates: ["meet", "listenTap"] };
+    expect(createSession(quiet, first, pack("fr")).exercises).toHaveLength(3);
+    const talk: AgeBandProfile = { ...profile, allowedTemplates: ["sayIt", "meet"] };
+    expect(createSession(talk, first, pack("fr")).opener).toBe("sayIt");
   });
 });
 
 describe("session", () => {
   it("is deterministic for the same seed", () => {
-    const a = createSession(profile, lesson, pack("es"), {}, { seed: 42, now: NOW });
-    const b = createSession(profile, lesson, pack("es"), {}, { seed: 42, now: NOW });
-    expect(a).toEqual(b);
+    expect(play(second, 42)).toEqual(play(second, 42));
+    expect(play(second, 42)).not.toEqual(play(second, 43));
   });
 
   it.each(["es", "fr", "ar", "tr"])(
-    "completes the Animals lesson in %s with only the pack swapped",
+    "completes all of Level 1 in %s, swapping only the pack",
     (lang) => {
-      const states = playPerfect(createSession(profile, lesson, pack(lang), {}, { now: NOW }));
-      const last = states.at(-1)!;
-      expect(last.complete).toBe(true);
-      expect(last.current).toBeUndefined();
-      expect(last.exercises).toHaveLength(6);
-      expect(last.exercises.map((e) => e.template)).toEqual([
-        "listenTap",
-        "listenTap",
-        "dragMatch",
-        "sayIt",
-        "listenTap",
-        "sayIt",
-      ]);
-      expect(Object.keys(last.progress).length).toBeGreaterThan(0);
+      let progress: Progress = {};
+      for (const lesson of lessons) {
+        const last = playPerfect(play(lesson, 9, progress, NOW, lang));
+        expect(last.complete).toBe(true);
+        expect(last.current).toBeUndefined();
+        progress = last.progress;
+      }
+      expect(Object.keys(progress)).toHaveLength(10);
     },
   );
 
+  it("a child who plays daily comes to know the whole level", () => {
+    let progress: Progress = {};
+    const days = 30;
+    for (let day = 0; day < days; day++) {
+      const now = NOW + day * DAY;
+      const lesson = lessons[Math.min(day, lessons.length - 1)]!;
+      progress = playPerfect(play(lesson, day, progress, now), now).progress;
+    }
+    expect(bigFold.teaches.concat(metBefore(bigFold)).every((id) => isKnown(progress, id))).toBe(
+      true,
+    );
+  });
+
   it("takes text direction from the target pack", () => {
-    expect(createSession(profile, lesson, pack("ar")).current!.view.direction).toBe("rtl");
-    expect(createSession(profile, lesson, pack("tr")).current!.view.direction).toBe("ltr");
+    expect(play(first, 1, {}, NOW, "ar").current!.view.direction).toBe("rtl");
+    expect(play(first, 1, {}, NOW, "tr").current!.view.direction).toBe("ltr");
   });
 
   it("hides text for 3-5 and shows it (with transliteration) when the band allows", () => {
-    const hidden = createSession(profile, lesson, pack("ar")).current!.view;
-    expect(hidden.template === "listenTap" && hidden.prompt.text).toBeFalsy();
-    const shown = createSession({ ...profile, showText: true }, lesson, pack("ar")).current!.view;
-    expect(shown.template === "listenTap" && shown.prompt).toMatchObject({
-      text: "قِطَّة",
-      transliteration: "qitta",
-    });
+    const hidden = viewOf(play(first, 1, {}, NOW, "ar"), "meet");
+    expect(hidden.prompt.text).toBeUndefined();
+    const band = { ...profile, showText: true };
+    const shown = viewOf(createSession(band, first, pack("ar")), "meet");
+    expect(shown.prompt).toMatchObject({ text: "قِطَّة", transliteration: "qitta" });
   });
 
   it("gives a sticker and a world update from the profile's rewards", () => {
-    const s = createSession(profile, lesson, pack("es"), {}, { now: NOW });
-    expect(lesson.exercises.flatMap((e) => e.targets)).toContain(s.reward.sticker);
+    const s = play(first);
+    expect(first.teaches).toContain(s.reward.sticker);
     expect(s.reward.world).toBe(true);
-    expect(createSession({ ...profile, rewards: [] }, lesson, pack("es")).reward).toEqual({
+    expect(createSession({ ...profile, rewards: [] }, first, pack("es")).reward).toEqual({
       world: false,
     });
   });
 
-  it("caps choices at the profile's maxChoices", () => {
-    const wide: Lesson = {
-      ...lesson,
-      exercises: [
-        {
-          id: "x",
-          template: "listenTap",
-          targets: ["animal.cat"],
-          distractors: ["animal.dog", "animal.fish", "animal.bird"],
-          speakers: ["guide"],
-        },
-      ],
-    };
-    const view = createSession(profile, wide, pack("es")).current!.view;
-    expect(view.template === "listenTap" && view.choices).toHaveLength(3);
-  });
-
-  it("skips templates that are not built yet or not allowed", () => {
-    const mixed: Lesson = {
-      ...lesson,
-      exercises: [
-        { id: "a", template: "singAlong", targets: ["animal.cat"], speakers: ["guide"] },
-        ...lesson.exercises,
-      ],
-    };
-    expect(
-      createSession(profile, mixed, pack("es")).exercises.map((e) => e.exerciseId),
-    ).not.toContain("a");
-    const strict: AgeBandProfile = { ...profile, allowedTemplates: ["sayIt"] };
-    expect(
-      createSession(strict, lesson, pack("es")).exercises.every((e) => e.template === "sayIt"),
-    ).toBe(true);
-    expect(() => createSession(profile, { ...lesson, exercises: [] }, pack("es"))).toThrow(
-      EngineError,
-    );
+  it("runs hand-written exercises as they are, skipping any not built yet", () => {
+    const exercises = [
+      Exercise.parse({ id: "a", template: "singAlong", targets: ["animal.cat"] }),
+      Exercise.parse({ id: "b", template: "sayIt", targets: ["animal.cat"] }),
+    ];
+    const s = createSession(profile, { ...first, exercises }, pack("es"));
+    expect(s.exercises.map((e) => e.exerciseId)).toEqual(["b"]);
+    const unbuilt = { ...first, exercises: exercises.slice(0, 1) };
+    expect(() => createSession(profile, unbuilt, pack("es"))).toThrow(/no runnable exercises/);
   });
 
   it("throws a clear error when a pack lacks a lexeme or audio", () => {
+    const ex = [Exercise.parse({ id: "b", template: "sayIt", targets: ["animal.cat"] })];
     const broken: LanguagePack = structuredClone(pack("fr"));
+    delete broken.lexemes["animal.cat"]!.audio.guide;
+    const lesson = { ...first, exercises: ex };
+    expect(() => createSession(profile, lesson, broken)).toThrow(/no audio for "guide"/);
     delete broken.lexemes["animal.cat"];
     expect(() => createSession(profile, lesson, broken)).toThrow(/No "fr" lexeme for "animal.cat"/);
-    const mute: LanguagePack = structuredClone(pack("fr"));
-    delete mute.lexemes["animal.cat"]!.audio.guide;
-    expect(() => createSession(profile, lesson, mute)).toThrow(/no audio for "guide"/);
   });
 });
 
 describe("answers", () => {
-  const start = () => createSession(profile, lesson, pack("tr"), {}, { seed: 3, now: NOW });
+  const CAT = "animal.cat";
 
-  it("listenTap: a wrong tap repeats the exercise with the answer highlighted, never ending it", () => {
-    let s = start();
-    const view = s.current!.view;
-    if (view.template !== "listenTap") throw new Error("expected listenTap");
-    const wrong = view.choices.find((c) => c !== view.answer)!;
-    for (let i = 0; i < 10; i++) {
-      const r = answer(s, { type: "tap", conceptId: wrong }, NOW);
-      expect(r).toMatchObject({ correct: false, feedback: "oops-retry" });
-      s = r.next;
-    }
-    expect(s.index).toBe(0);
-    expect(s.complete).toBe(false);
-    expect(s.current).toMatchObject({ highlight: view.answer, mistakes: 10 });
+  it.each(["listenTap", "shadowMatch", "hideAndSeek"] as const)(
+    "%s: a wrong tap repeats with the answer highlighted, and never ends the lesson",
+    (template) => {
+      let s = only(template);
+      const wrong = viewOf(s, template).choices.find((c) => c !== CAT)!;
+      for (let i = 0; i < 10; i++) {
+        const r = answer(s, { type: "tap", conceptId: wrong }, NOW);
+        expect(r).toMatchObject({ correct: false, feedback: "oops-retry" });
+        s = r.next;
+      }
+      expect(s.complete).toBe(false);
+      expect(s.current).toMatchObject({ highlight: CAT, mistakes: 10 });
+      const r = answer(s, { type: "tap", conceptId: CAT }, NOW);
+      expect(r).toMatchObject({ correct: true, feedback: "celebrate" });
+      expect(r.next.complete).toBe(true);
+      // The first try was a miss, so getting there in the end is not proof.
+      expect(r.next.progress[CAT]!.step).toBe(0);
+    },
+  );
 
-    const r = answer(s, { type: "tap", conceptId: view.answer }, NOW);
-    expect(r).toMatchObject({ correct: true, feedback: "celebrate" });
-    expect(r.next.index).toBe(1);
-    expect(r.next.current!.highlight).toBeUndefined();
+  it("meet: carries on and notes the word as met", () => {
+    const r = answer(only("meet"), { type: "next" }, NOW);
+    expect(r.feedback).toBe("carry-on");
+    expect(r.next.progress[CAT]).toMatchObject({ step: 0 });
   });
 
-  it("scores only the first try of a concept within an exercise", () => {
-    let s = start();
-    const view = s.current!.view;
-    if (view.template !== "listenTap") throw new Error("expected listenTap");
-    const wrong = view.choices.find((c) => c !== view.answer)!;
-    s = answer(s, { type: "tap", conceptId: wrong }, NOW).next;
-    const afterMiss = strengthAt(s.progress, view.answer, NOW);
-    s = answer(s, { type: "tap", conceptId: view.answer }, NOW).next;
-    expect(strengthAt(s.progress, view.answer, NOW)).toBe(afterMiss);
+  it("whoSaidIt: two characters say different words, and one is right", () => {
+    const s = only("whoSaidIt", { speakers: ["guide", "cheerleader"] });
+    const view = viewOf(s, "whoSaidIt");
+    expect(view.answer).toBe("guide");
+    expect(view.sayings.find((x) => x.character === "guide")!.word.conceptId).toBe(CAT);
+    expect(view.sayings.map((x) => x.word.audio).join()).toMatch(/cheerleader/);
+    const miss = answer(s, { type: "character", character: "cheerleader" }, NOW);
+    expect(miss).toMatchObject({ feedback: "oops-retry", next: { current: { highlight: CAT } } });
+    const hit = answer(s, { type: "character", character: "guide" }, NOW);
+    expect(hit.next.progress[CAT]!.step).toBe(1);
+    expect(() => only("whoSaidIt")).toThrow(/second speaker/);
+  });
+
+  it("whatsMissing: only the missing word fits the gap", () => {
+    const s = only("whatsMissing");
+    const view = viewOf(s, "whatsMissing");
+    expect(view.words.map((w) => w.conceptId).sort()).toEqual([...view.pictures].sort());
+    const drop = (word: string) => answer(s, { type: "drop", word, picture: CAT }, NOW);
+    expect(drop("animal.dog").feedback).toBe("oops-retry");
+    expect(drop(CAT).next.complete).toBe(true);
+  });
+
+  it("paperPairs: a wrong pair just turns back, a right one stays", () => {
+    const s = only("paperPairs", { targets: [CAT, "animal.dog"] });
+    expect(viewOf(s, "paperPairs").cards).toHaveLength(4);
+    const pair = (from: Session, a: string, b: string) =>
+      answer(from, { type: "pair", keys: [a, b] }, NOW);
+    const miss = pair(s, `sound-${CAT}`, "picture-animal.dog");
+    expect(miss).toMatchObject({ correct: false, feedback: "carry-on" });
+    expect(miss.next).toBe(s);
+    const hit = pair(s, `sound-${CAT}`, `picture-${CAT}`);
+    expect(hit.next.current!.matched).toEqual([CAT]);
+    expect(() => pair(hit.next, `sound-${CAT}`, "sound-animal.dog")).toThrow(/already paired/);
+    expect(() => pair(s, "nope", `sound-${CAT}`)).toThrow(/two different cards/);
+    expect(pair(hit.next, "sound-animal.dog", "picture-animal.dog").next.complete).toBe(true);
   });
 
   it("dragMatch: matches one word at a time and retries a wrong drop", () => {
-    let s = start();
-    while (s.current!.view.template !== "dragMatch") s = answer(s, rightChoice(s), NOW).next;
-    const view = s.current!.view;
-    if (view.template !== "dragMatch") throw new Error("expected dragMatch");
-    const [a, b] = [view.words[0]!.conceptId, view.words[1]!.conceptId];
-
-    const miss = answer(s, { type: "drop", word: a, picture: b }, NOW);
+    const s = only("dragMatch", { targets: [CAT, "animal.dog", "animal.fish"], distractors: [] });
+    const [a, b] = viewOf(s, "dragMatch").words.map((w) => w.conceptId) as [string, string];
+    const drop = (from: Session, word: string, picture: string) =>
+      answer(from, { type: "drop", word, picture }, NOW);
+    const miss = drop(s, a, b);
     expect(miss).toMatchObject({ correct: false, feedback: "oops-retry" });
     expect(miss.next.current).toMatchObject({ highlight: a, matched: [] });
-
-    const hit = answer(miss.next, { type: "drop", word: a, picture: a }, NOW);
-    expect(hit).toMatchObject({ correct: true, feedback: "celebrate" });
+    const hit = drop(miss.next, a, a);
     expect(hit.next.current).toMatchObject({ matched: [a] });
     expect(hit.next.current!.highlight).toBeUndefined();
-    expect(() => answer(hit.next, { type: "drop", word: a, picture: a }, NOW)).toThrow(EngineError);
-
-    let rest = hit.next;
-    while (rest.index === s.index) rest = answer(rest, rightChoice(rest), NOW).next;
-    expect(rest.current!.view.template).toBe("sayIt");
+    expect(() => drop(hit.next, a, a)).toThrow(EngineError);
+    expect(playPerfect(hit.next).complete).toBe(true);
   });
 
   it("sayIt: every attempt is rewarded, whatever was heard", () => {
-    let s = start();
-    while (s.current!.view.template !== "sayIt") s = answer(s, rightChoice(s), NOW).next;
-    const r = answer(s, { type: "say", heard: "something else entirely" }, NOW);
+    const r = answer(only("sayIt"), { type: "say", heard: "something else entirely" }, NOW);
     expect(r).toMatchObject({ correct: true, feedback: "celebrate" });
-    expect(r.next.index).toBe(s.index + 1);
-    expect(r.next.progress).toBe(s.progress);
+    expect(r.next.progress[CAT]!.step).toBe(0);
   });
 
-  it("rejects a choice that does not fit the exercise, and answers after completion", () => {
-    const s = start();
-    expect(() => answer(s, { type: "say" }, NOW)).toThrow(/does not fit a listenTap/);
-    let d = s;
-    while (d.current!.view.template !== "dragMatch") d = answer(d, rightChoice(d), NOW).next;
-    expect(() => answer(d, { type: "tap", conceptId: "animal.cat" }, NOW)).toThrow(EngineError);
-    let say = d;
-    while (say.current!.view.template !== "sayIt") say = answer(say, rightChoice(say), NOW).next;
-    expect(() => answer(say, { type: "tap", conceptId: "animal.cat" }, NOW)).toThrow(EngineError);
-    const done = playPerfect(s).at(-1)!;
-    expect(() => answer(done, { type: "say" }, NOW)).toThrow(/already complete/);
+  it("rejects a choice that does not fit, and answers after completion", () => {
+    for (const template of ["meet", ...MIXABLE] as const) {
+      const extra = template === "whoSaidIt" ? { speakers: ["guide", "cheerleader"] } : {};
+      const wrong: Choice = template === "sayIt" ? { type: "next" } : { type: "say" };
+      expect(() => answer(only(template, extra), wrong, NOW)).toThrow(/does not fit/);
+    }
+    expect(() => answer(playPerfect(play(first)), { type: "say" }, NOW)).toThrow(
+      /already complete/,
+    );
   });
 
   it("uses Date.now() by default", () => {
-    const s = createSession(profile, lesson, pack("es"));
-    const view = s.current!.view;
-    if (view.template !== "listenTap") throw new Error("expected listenTap");
-    const r = answer(s, { type: "tap", conceptId: view.answer });
-    expect(r.next.progress[view.answer]!.lastSeen).toBeGreaterThan(NOW);
-  });
-});
-
-describe("review mixing", () => {
-  const animals2 = bundle.lessons.find((l) => l.id === "animals-2")!;
-  // The child learned lesson 1's words a while ago; cat has faded.
-  const progress: Progress = {
-    "animal.cat": { strength: 0.6, lastSeen: NOW - 10 * DAY },
-    "animal.dog": { strength: 0.95, lastSeen: NOW - DAY },
-  };
-
-  it("mixes a weak concept from an earlier lesson into a later one", () => {
-    const s = createSession(profile, animals2, pack("es"), progress, { now: NOW });
-    const review = s.exercises.filter((e) => e.review);
-    expect(review).toHaveLength(1);
-    expect(review[0]).toMatchObject({
-      template: "listenTap",
-      answer: "animal.cat",
-      speaker: "guide",
-    });
-    expect(s.exercises[0]!.review).toBe(false);
-    expect(s.exercises).toHaveLength(profile.sessionExercises[1]);
-  });
-
-  it("never pushes the lesson below its minimum length", () => {
-    const s = createSession(profile, animals2, pack("es"), progress, { now: NOW, maxReview: 5 });
-    expect(s.exercises.filter((e) => !e.review).length).toBeGreaterThanOrEqual(
-      profile.sessionExercises[0],
-    );
-    expect(s.exercises.length).toBeLessThanOrEqual(profile.sessionExercises[1]);
-  });
-
-  it("does not review concepts the lesson already teaches, or when listenTap is not allowed", () => {
-    expect(
-      createSession(profile, lesson, pack("es"), progress, { now: NOW }).exercises.some(
-        (e) => e.review,
-      ),
-    ).toBe(false);
-    const noTap = { ...profile, allowedTemplates: ["sayIt", "dragMatch"] } as AgeBandProfile;
-    expect(
-      createSession(noTap, animals2, pack("es"), progress, { now: NOW }).exercises.some(
-        (e) => e.review,
-      ),
-    ).toBe(false);
-  });
-
-  it("completes a session that includes review", () => {
-    const states = playPerfect(
-      createSession(profile, animals2, pack("ar"), progress, { now: NOW }),
-    );
-    expect(strengthAt(states.at(-1)!.progress, "animal.cat", NOW)).toBeGreaterThan(
-      strengthAt(progress, "animal.cat", NOW),
-    );
+    const r = answer(only("listenTap"), { type: "tap", conceptId: CAT });
+    expect(r.next.progress[CAT]!.dueDay).toBeGreaterThan(dayOf(NOW));
   });
 });

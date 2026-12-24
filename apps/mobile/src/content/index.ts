@@ -6,8 +6,9 @@ import {
   Lesson,
   Unit,
   type AgeBand,
+  type ConceptId,
 } from "@kids-lang/content-schema";
-import { audioAssets, rawContent } from "./generated";
+import { audioAssets, conceptArt, rawContent } from "./generated";
 
 // Parse the bundled content once at startup; a broken pack fails loudly in dev.
 export const manifest = ContentManifest.parse(rawContent.manifest);
@@ -25,7 +26,31 @@ export const packs = new Map(
   rawContent.packs.map((p) => LanguagePack.parse(p)).map((p) => [p.lang, p]),
 );
 
-export { audioAssets };
+export { audioAssets, conceptArt };
+
+/** "Smooth the fold": revision from every topic, offered when several words are due. */
+export const SMOOTH_FOLD = Lesson.parse({
+  id: "smooth-the-fold",
+  unitId: "revision",
+  kind: "bigFold",
+  estimatedMinutes: 5,
+});
+
+/** Words taught before a lesson. A Big Fold covers its own level. */
+export function wordsBefore(lesson: Lesson): ConceptId[] {
+  const refs = units.find((u) => u.id === lesson.unitId)?.lessons ?? [];
+  return refs
+    .slice(
+      0,
+      Math.max(
+        0,
+        refs.findIndex((l) => l.id === lesson.id),
+      ),
+    )
+    .flatMap((ref) => lessons.get(ref.id) ?? [])
+    .filter((l) => lesson.kind !== "bigFold" || l.level === lesson.level)
+    .flatMap((l) => l.teaches);
+}
 
 export function getPack(lang: string): LanguagePack {
   const pack = packs.get(lang);

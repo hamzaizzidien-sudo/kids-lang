@@ -1,10 +1,12 @@
-import type {
-  AgeBandProfile,
-  Concept,
-  ContentManifest,
-  LanguagePack,
-  Lesson,
-  Unit,
+import {
+  MIXER_SPEAKERS,
+  type AgeBandProfile,
+  type CharacterId,
+  type Concept,
+  type ContentManifest,
+  type LanguagePack,
+  type Lesson,
+  type Unit,
 } from "./schemas";
 
 export interface ContentBundle {
@@ -42,7 +44,7 @@ export interface Issue {
 export interface ValidateOptions {
   /** Dev only: let `draft`/`reviewed` lexemes through shipped packs (reported as one warning per pack). */
   allowDraft?: boolean;
-  /** When given, every audio ref a lesson needs must resolve to a real file. */
+  /** When given, concept art and every audio ref a lesson needs must resolve to a real file. */
   assetExists?: (ref: string) => boolean;
 }
 
@@ -70,6 +72,12 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
     else error("missing-pack", `Manifest ships "${lang}" but there is no pack for it`);
   }
 
+  for (const concept of concepts.values()) {
+    if (options.assetExists && !options.assetExists(concept.art)) {
+      error("missing-asset", `Concept "${concept.id}": art file "${concept.art}" does not exist`);
+    }
+  }
+
   // Units ↔ lessons ↔ age-band profiles.
   for (const unit of units.values()) {
     for (const ref of unit.lessons) {
@@ -81,6 +89,43 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
         error("missing-profile", `Unit "${unit.id}" targets age band "${band}" with no profile`);
     }
   }
+
+  const checkWord = (
+    conceptId: string,
+    speakers: readonly CharacterId[],
+    inPacks: LanguagePack[],
+    at: string,
+  ) => {
+    if (!concepts.has(conceptId)) {
+      error("unknown-concept", `${at}: unknown concept "${conceptId}"`);
+      return;
+    }
+    for (const pack of inPacks) {
+      // Rule: every concept a lesson uses needs a lexeme in every shipped pack.
+      const lexeme = pack.lexemes[conceptId];
+      if (!lexeme) {
+        error(
+          "missing-lexeme",
+          `${at}: no "${pack.lang}" lexeme for "${conceptId}"`,
+          packFile(pack),
+        );
+        continue;
+      }
+      // Rule: each speaking character needs audio for the word.
+      for (const speaker of speakers) {
+        const ref = lexeme.audio[speaker];
+        if (!ref) {
+          error(
+            "missing-audio",
+            `${at}: "${pack.lang}" lexeme "${conceptId}" has no audio for "${speaker}"`,
+            packFile(pack),
+          );
+        } else if (options.assetExists && !options.assetExists(ref)) {
+          error("missing-asset", `${at}: audio file "${ref}" does not exist`, packFile(pack));
+        }
+      }
+    }
+  };
 
   const checkLesson = (lesson: Lesson, inPacks: LanguagePack[], where: string) => {
     const unit = units.get(lesson.unitId);
@@ -113,37 +158,11 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
         );
       }
 
-      for (const conceptId of new Set(choiceIds)) {
-        if (!concepts.has(conceptId)) {
-          error("unknown-concept", `${at}: unknown concept "${conceptId}"`);
-          continue;
-        }
-        for (const pack of inPacks) {
-          // Rule: every concept a lesson uses needs a lexeme in every shipped pack.
-          const lexeme = pack.lexemes[conceptId];
-          if (!lexeme) {
-            error(
-              "missing-lexeme",
-              `${at}: no "${pack.lang}" lexeme for "${conceptId}"`,
-              packFile(pack),
-            );
-            continue;
-          }
-          // Rule: each speaking character needs audio for the word.
-          for (const speaker of ex.speakers) {
-            const ref = lexeme.audio[speaker];
-            if (!ref) {
-              error(
-                "missing-audio",
-                `${at}: "${pack.lang}" lexeme "${conceptId}" has no audio for "${speaker}"`,
-                packFile(pack),
-              );
-            } else if (options.assetExists && !options.assetExists(ref)) {
-              error("missing-asset", `${at}: audio file "${ref}" does not exist`, packFile(pack));
-            }
-          }
-        }
-      }
+      for (const conceptId of new Set(choiceIds)) checkWord(conceptId, ex.speakers, inPacks, at);
+    }
+
+    for (const conceptId of lesson.teaches) {
+      checkWord(conceptId, MIXER_SPEAKERS, inPacks, `${where}, taught word`);
     }
   };
 

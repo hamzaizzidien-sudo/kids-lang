@@ -1,23 +1,26 @@
-import {
-  createSession,
-  type ListenTapView,
-  type DragMatchView,
-  type ExerciseState,
-} from "@kids-lang/engine";
+import { Exercise, type ExerciseTemplate } from "@kids-lang/content-schema";
+import { createSession, type ExerciseState, type ExerciseView } from "@kids-lang/engine";
 import { TargetText } from "@kids-lang/ui";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { getPack, getProfile, lessons } from "../src/content";
+import { HideAndSeek, Meet, PaperPairs, WhatsMissing, WhoSaidIt } from "../src/lesson/activities";
 import { DragMatch, ListenTap } from "../src/lesson/exercises";
 
-const session = createSession(
-  getProfile("3-5"),
-  lessons.get("animals-1")!,
-  getPack("ar"),
-  {},
-  { seed: 2 },
-);
+/** One activity on its own, with cat as the answer. */
+function show<T extends ExerciseTemplate>(template: T, extra: object = {}) {
+  const exercise = Exercise.parse({
+    id: "x",
+    template,
+    targets: ["animal.cat"],
+    distractors: ["animal.dog", "animal.fish"],
+    ...extra,
+  });
+  const lesson = { ...lessons.get("animals-1-1")!, exercises: [exercise] };
+  const { current } = createSession(getProfile("3-5"), lesson, getPack("ar"), {}, { seed: 2 });
+  return current as ExerciseState & { view: Extract<ExerciseView, { template: T }> };
+}
 const inRoot = (el: ReactElement) => render(<GestureHandlerRootView>{el}</GestureHandlerRootView>);
 const common = { disabled: false, showText: false, lang: "ar" };
 
@@ -46,7 +49,7 @@ describe("TargetText", () => {
 });
 
 describe("ListenTap", () => {
-  const state = session.current as ExerciseState & { view: ListenTapView };
+  const state = show("listenTap");
 
   it("shows at most 3 pictures and reports the tapped one", async () => {
     const onTap = jest.fn();
@@ -63,8 +66,8 @@ describe("ListenTap", () => {
 });
 
 describe("DragMatch", () => {
-  const view = session.exercises.find((e) => e.template === "dragMatch") as DragMatchView;
-  const state: ExerciseState & { view: DragMatchView } = { view, matched: [], mistakes: 0 };
+  const state = show("dragMatch", { targets: ["animal.cat", "animal.dog", "animal.fish"] });
+  const { view } = state;
 
   it("accepts tap-word-then-tap-picture as a drop", async () => {
     const onDrop = jest.fn();
@@ -88,5 +91,70 @@ describe("DragMatch", () => {
       />,
     );
     expect(screen.queryByTestId(`word-${matched[0]}`)).toBeNull();
+  });
+});
+
+describe("new activities", () => {
+  it("Meet shows one word and carries on when asked", async () => {
+    const onNext = jest.fn();
+    await render(<Meet {...common} state={show("meet")} onNext={onNext} />);
+    await fireEvent.press(screen.getByTestId("next"));
+    expect(onNext).toHaveBeenCalled();
+  });
+
+  it("Shadow match never names the shadows", async () => {
+    await render(<ListenTap {...common} state={show("shadowMatch")} onTap={jest.fn()} />);
+    expect(screen.getAllByLabelText("shadow")).toHaveLength(3);
+  });
+
+  it("Hide and seek reports who was found", async () => {
+    const onTap = jest.fn();
+    await render(<HideAndSeek {...common} state={show("hideAndSeek")} onTap={onTap} />);
+    await fireEvent.press(screen.getByTestId("hiding-animal.dog"));
+    expect(onTap).toHaveBeenCalledWith("animal.dog");
+  });
+
+  it("Who said it? hands over both speakers and reports the one picked", async () => {
+    const onPick = jest.fn();
+    const cast = new Map();
+    const state = show("whoSaidIt", { speakers: ["guide", "cheerleader"] });
+    await render(<WhoSaidIt {...common} state={state} cast={cast} onPick={onPick} />);
+    expect([...cast.keys()].sort()).toEqual(["cheerleader", "guide"]);
+    await fireEvent.press(screen.getByTestId("speaker-cheerleader"));
+    expect(onPick).toHaveBeenCalledWith("cheerleader");
+  });
+
+  it("What's missing? opens the gap only once the picture has folded away", async () => {
+    const onDrop = jest.fn();
+    const props = { ...common, state: show("whatsMissing"), playWord: jest.fn(), onDrop };
+    const { rerender } = await inRoot(<WhatsMissing {...props} foldedAway={false} />);
+    expect(screen.queryByTestId("gap")).toBeNull();
+    await rerender(
+      <GestureHandlerRootView>
+        <WhatsMissing {...props} foldedAway />
+      </GestureHandlerRootView>,
+    );
+    await fireEvent.press(screen.getByTestId("gap"));
+    expect(onDrop).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("word-animal.dog"));
+    await fireEvent.press(screen.getByTestId("gap"));
+    expect(onDrop).toHaveBeenCalledWith("animal.dog", "animal.cat");
+  });
+
+  it("Paper pairs turns two cards, then reports them", async () => {
+    jest.useFakeTimers();
+    const [onPair, playWord] = [jest.fn(), jest.fn()];
+    const state = show("paperPairs", { targets: ["animal.cat", "animal.dog"] });
+    await render(<PaperPairs {...common} state={state} onPair={onPair} playWord={playWord} />);
+    expect(screen.getAllByLabelText("card")).toHaveLength(4);
+    await fireEvent.press(screen.getByTestId("card-sound-animal.cat"));
+    expect(playWord).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId("card-picture-animal.dog"));
+    await fireEvent.press(screen.getByTestId("card-sound-animal.dog"));
+    await act(async () => jest.runAllTimers());
+    expect(onPair).toHaveBeenCalledTimes(1);
+    expect(onPair).toHaveBeenCalledWith(["sound-animal.cat", "picture-animal.dog"]);
+    expect(screen.getAllByLabelText("card")).toHaveLength(4);
+    jest.useRealTimers();
   });
 });

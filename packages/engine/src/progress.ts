@@ -1,51 +1,95 @@
-import type { ConceptId } from "@kids-lang/content-schema";
+import type { ConceptId, ExerciseTemplate } from "@kids-lang/content-schema";
 
 /**
- * Spaced repetition: one strength score in [0, 1] per (child, concept).
- * Correct first tries raise it, wrong ones lower it, and it decays over time.
- * The app stores one Progress per child profile.
+ * Spaced repetition: each (child, word) climbs steps as the child recalls it on separate days.
+ * The higher the step, the longer until it comes back. The app stores one Progress per child
+ * and target language.
  */
-export interface ConceptProgress {
-  strength: number;
-  /** Epoch ms of the last answer. */
-  lastSeen: number;
+export interface WordProgress {
+  step: number;
+  /** Local calendar day (see dayOf) from which the word is ready for revision. */
+  dueDay: number;
+  /** Day the step last moved, so a word moves at most once a day. Absent until it does. */
+  movedDay?: number;
+  /** Different activities in which the child has recalled the word first time. */
+  activities: readonly ExerciseTemplate[];
 }
-export type Progress = Readonly<Record<ConceptId, ConceptProgress>>;
+export type Progress = Readonly<Record<ConceptId, WordProgress>>;
 
+/** Days until a word comes back, by step. Starting values, to be tuned with real play. */
+export const GAP_DAYS = [0, 1, 3, 7, 14, 30, 60] as const;
+export const KNOWN_STEP = 3;
+const MIN_ACTIVITIES = 2;
+const STEPS_LOST = 2;
+const MAX_STEP = GAP_DAYS.length - 1;
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const HALF_LIFE_DAYS = 3;
-const GAIN = 0.35;
-const LOSS = 0.7;
-export const WEAK_THRESHOLD = 0.5;
 
-/** Strength after time decay (half-life of HALF_LIFE_DAYS). Unseen concepts are 0. */
-export function strengthAt(progress: Progress, conceptId: ConceptId, now: number): number {
-  const entry = progress[conceptId];
-  if (!entry) return 0;
-  const days = Math.max(0, now - entry.lastSeen) / DAY_MS;
-  return entry.strength * 0.5 ** (days / HALF_LIFE_DAYS);
+/** Activities that show whether the child knew the word. The rest are practice only. */
+const EVIDENCE: ReadonlySet<ExerciseTemplate> = new Set([
+  "listenTap",
+  "dragMatch",
+  "whoSaidIt",
+  "hideAndSeek",
+  "whatsMissing",
+  "shadowMatch",
+]);
+export const givesEvidence = (template: ExerciseTemplate) => EVIDENCE.has(template);
+
+/** Local calendar day number, so "tomorrow" starts at midnight and not 24 hours later. */
+export function dayOf(now: number): number {
+  return Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / DAY_MS);
 }
 
+export function isKnown(progress: Progress, conceptId: ConceptId): boolean {
+  return (progress[conceptId]?.step ?? 0) >= KNOWN_STEP;
+}
+
+/** Notes that the child has met a word, without judging whether they know it. */
+export function recordMeeting(progress: Progress, conceptId: ConceptId, now: number): Progress {
+  if (progress[conceptId]) return progress;
+  return { ...progress, [conceptId]: { step: 0, dueDay: dayOf(now), activities: [] } };
+}
+
+/** Records a first try. Retries never count, so callers pass only the first answer. */
 export function recordAnswer(
   progress: Progress,
   conceptId: ConceptId,
+  template: ExerciseTemplate,
   correct: boolean,
   now: number,
 ): Progress {
-  const s = strengthAt(progress, conceptId, now);
-  const strength = correct ? s + (1 - s) * GAIN : s * LOSS;
-  return { ...progress, [conceptId]: { strength, lastSeen: now } };
+  const met = recordMeeting(progress, conceptId, now);
+  if (!givesEvidence(template)) return met;
+  const word = met[conceptId]!;
+  const today = dayOf(now);
+
+  if (!correct) {
+    const step = Math.max(0, word.step - STEPS_LOST);
+    return { ...met, [conceptId]: { ...word, step, dueDay: today + 1, movedDay: today } };
+  }
+
+  const activities = word.activities.includes(template)
+    ? word.activities
+    : [...word.activities, template];
+  // Up to "known", any new day counts. After that only a word recalled when due has proved more.
+  const mayClimb = word.movedDay !== today && (word.step < KNOWN_STEP || word.dueDay <= today);
+  if (!mayClimb) return { ...met, [conceptId]: { ...word, activities } };
+
+  const next = Math.min(MAX_STEP, word.step + 1);
+  if (next === KNOWN_STEP && activities.length < MIN_ACTIVITIES) {
+    return { ...met, [conceptId]: { ...word, activities, dueDay: today + 1, movedDay: today } };
+  }
+  return {
+    ...met,
+    [conceptId]: { step: next, dueDay: today + GAP_DAYS[next]!, movedDay: today, activities },
+  };
 }
 
-/** Concepts the child has met that have decayed below the threshold, weakest first. */
-export function weakConcepts(
-  progress: Progress,
-  now: number,
-  threshold = WEAK_THRESHOLD,
-): ConceptId[] {
-  return Object.keys(progress)
-    .map((id) => ({ id, s: strengthAt(progress, id, now) }))
-    .filter(({ s }) => s < threshold)
-    .sort((a, b) => a.s - b.s || a.id.localeCompare(b.id))
-    .map(({ id }) => id);
+/** Words ready to come back, most overdue first. */
+export function dueWords(progress: Progress, now: number): ConceptId[] {
+  const today = dayOf(now);
+  return Object.entries(progress)
+    .filter(([, w]) => w.dueDay <= today)
+    .sort(([a, x], [b, y]) => x.dueDay - y.dueDay || a.localeCompare(b))
+    .map(([id]) => id);
 }

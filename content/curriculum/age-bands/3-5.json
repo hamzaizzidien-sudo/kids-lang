@@ -9,7 +9,12 @@
     "sayIt",
     "popBubbles",
     "singAlong",
-    "storyMoment"
+    "storyMoment",
+    "meet",
+    "paperPairs",
+    "hideAndSeek",
+    "whatsMissing",
+    "shadowMatch"
   ],
   "sessionExercises": [5, 6],
   "livesEnabled": false,

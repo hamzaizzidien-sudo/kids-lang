@@ -6,9 +6,11 @@ import {
   AgeBandProfile,
   Exercise,
   LanguagePack,
+  Lesson,
   hasErrors,
   validateContent,
   type ContentBundle,
+  type ExerciseInput,
 } from "../src";
 import { loadContent, validateContentDir } from "../src/node";
 import { formatIssue, runCli } from "../src/run-cli";
@@ -27,7 +29,20 @@ const rules = (bundle: ContentBundle, opts = { allowDraft: true }) =>
     .map((i) => i.rule);
 
 const pack = (b: ContentBundle, lang: string) => b.packs.find((p) => p.lang === lang)!;
-const lesson = (b: ContentBundle, id = "animals-1") => b.lessons.find((l) => l.id === id)!;
+const lesson = (b: ContentBundle, id = "animals-1-1") => b.lessons.find((l) => l.id === id)!;
+
+/** Swaps the mixed first lesson for one with a hand-written exercise. */
+function handWritten(b: ContentBundle, exercise: Partial<ExerciseInput> = {}) {
+  lesson(b).exercises = [
+    Exercise.parse({
+      id: "listen-1",
+      template: "listenTap",
+      targets: ["animal.cat"],
+      distractors: ["animal.dog", "animal.fish"],
+      ...exercise,
+    }),
+  ];
+}
 
 describe("seed content", () => {
   it("is valid in dev (draft allowed) with every audio file present", () => {
@@ -45,11 +60,13 @@ describe("seed content", () => {
     expect(rules(seed(), { allowDraft: false })).toContain("not-approved");
   });
 
-  it("has the 10 launch units and 8 animal concepts", () => {
+  it("has the 10 launch units and 10 animal concepts", () => {
     const b = seed();
     expect(b.units).toHaveLength(10);
     expect(b.concepts.map((c) => c.id).sort()).toEqual(
-      ["bird", "cat", "cow", "dog", "duck", "fish", "horse", "rabbit"].map((a) => `animal.${a}`),
+      ["bird", "cat", "cow", "dog", "duck", "fish", "frog", "horse", "rabbit", "sheep"].map(
+        (a) => `animal.${a}`,
+      ),
     );
   });
 
@@ -73,6 +90,14 @@ describe("validation rules", () => {
     expect(rules(b)).toEqual(["missing-audio"]);
   });
 
+  it("catches concept art that does not exist", () => {
+    const issues = validateContent(seed(), {
+      allowDraft: true,
+      assetExists: (ref) => !ref.endsWith("animal.cat.svg"),
+    });
+    expect(issues.filter((i) => i.rule === "missing-asset")).toHaveLength(1);
+  });
+
   it("catches an audio ref whose file does not exist", () => {
     const b = seed();
     const issues = validateContent(b, {
@@ -90,19 +115,20 @@ describe("validation rules", () => {
 
   it("catches a template not allowed by the unit's age bands", () => {
     const b = seed();
+    handWritten(b, { template: "sayIt" });
     b.profiles[0]!.allowedTemplates = ["listenTap", "dragMatch"];
-    expect(new Set(rules(b))).toEqual(new Set(["template-not-allowed"]));
+    expect(rules(b)).toEqual(["template-not-allowed"]);
   });
 
   it("catches more choices than the age band allows", () => {
     const b = seed();
-    lesson(b).exercises[0]!.distractors!.push("animal.horse");
+    handWritten(b, { distractors: ["animal.dog", "animal.fish", "animal.horse"] });
     expect(rules(b)).toEqual(["too-many-choices"]);
   });
 
   it("catches unknown concepts in lessons and packs", () => {
     const b = seed();
-    lesson(b).exercises[0]!.targets = ["animal.unicorn"];
+    lesson(b).teaches.push("animal.unicorn");
     pack(b, "tr").lexemes["animal.dragon"] = structuredClone(pack(b, "tr").lexemes["animal.cat"]!);
     expect(rules(b)).toEqual(["unknown-concept", "unknown-concept"]);
   });
@@ -111,7 +137,7 @@ describe("validation rules", () => {
     const b = seed();
     b.units.find((u) => u.id === "colours")!.lessons.push({ id: "colours-1" });
     b.units.find((u) => u.id === "body")!.ageBands = ["5-8"];
-    lesson(b, "animals-2").unitId = "space";
+    lesson(b, "animals-1-2").unitId = "space";
     b.manifest.shippedPacks.push("de");
     expect(new Set(rules(b))).toEqual(
       new Set(["missing-lesson", "missing-profile", "missing-unit", "missing-pack"]),
@@ -162,6 +188,12 @@ describe("validation rules", () => {
 });
 
 describe("schemas", () => {
+  it("needs a new-word lesson to teach something, but not a practice", () => {
+    const base = { id: "a", unitId: "animals", estimatedMinutes: 5 };
+    expect(Lesson.safeParse({ ...base, kind: "new" }).success).toBe(false);
+    expect(Lesson.safeParse({ ...base, kind: "practice" }).success).toBe(true);
+  });
+
   it("defaults exercise speakers to the guide", () => {
     expect(
       Exercise.parse({ id: "a", template: "listenTap", targets: ["animal.cat"] }).speakers,
