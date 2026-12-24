@@ -39,6 +39,9 @@ const NO_LEARNING: Learning = { progress: {}, completedLessons: [], stickers: []
 interface AppState {
   profiles: ChildProfile[];
   activeId?: string;
+  /** Write out what is said, so a grown-up can help a child who can't read yet. */
+  captions: boolean;
+  setCaptions(on: boolean): void;
   addProfile(nickname: string, avatar: CharacterId): string;
   removeProfile(id: string): void;
   selectProfile(id: string): void;
@@ -51,6 +54,10 @@ export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
       profiles: [],
+      captions: true,
+      setCaptions(captions) {
+        set({ captions });
+      },
       addProfile(nickname, avatar) {
         const id = `p${Date.now().toString(36)}`;
         set((s) => ({

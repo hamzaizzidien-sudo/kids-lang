@@ -31,6 +31,44 @@ export function PaperCard({
   );
 }
 
+/** What a character is saying, for a grown-up to read out. The fold points at the speaker. */
+export function SpeechBubble({
+  children,
+  style,
+  below,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** The speaker is underneath, not to the left. */
+  below?: boolean;
+}) {
+  return (
+    <View style={[below ? styles.bubbleAbove : styles.bubbleBeside, style]}>
+      <Svg
+        width={24}
+        height={24}
+        viewBox="0 0 24 24"
+        style={below ? styles.foldBelow : styles.foldBeside}
+      >
+        <Path
+          d={below ? "M4 1l8 14 8-14" : "M23 3L9 12l14 9"}
+          fill={colors.card}
+          stroke={colors.ink}
+          strokeWidth={2}
+        />
+      </Svg>
+      <View style={[styles.bubble, !below && styles.bubbleGrow]}>{children}</View>
+    </View>
+  );
+}
+
+/** A line of the UI language, spoken by a character. */
+export function SpokenLine({ children, size = 18 }: { children: string; size?: number }) {
+  return (
+    <Text style={[styles.spoken, { fontSize: size, lineHeight: size * 1.3 }]}>{children}</Text>
+  );
+}
+
 /**
  * Big tappable paper card. Children can't read yet, so pass a picture or icon as children;
  * `label` is for screen readers and for grown-up screens.
@@ -229,6 +267,21 @@ export function TargetText({
 }
 
 const styles = StyleSheet.create({
+  bubbleBeside: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
+  bubbleAbove: { flexDirection: "column-reverse", alignItems: "center" },
+  foldBeside: { marginRight: -3, marginLeft: -8, zIndex: 1 },
+  foldBelow: { marginTop: -3, marginBottom: -8, zIndex: 1 },
+  bubbleGrow: { flexShrink: 1 },
+  bubble: {
+    backgroundColor: colors.card,
+    borderColor: colors.ink,
+    borderWidth: 2,
+    borderRadius: radius.card,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    gap: space.sm,
+  },
+  spoken: { fontFamily: fonts.latinRegular, color: colors.ink },
   cardWrap: {
     position: "relative",
     paddingRight: paperShadow.offset,

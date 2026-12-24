@@ -1,5 +1,8 @@
 {
   "id": "animal.cow",
+  "gloss": {
+    "en-GB": "cow"
+  },
   "art": "art/placeholder_animal.cow.svg",
   "sfx": "audio/sfx/placeholder_animal.cow.wav",
   "tags": ["animal"]

@@ -11,6 +11,7 @@ import { useApp } from "../../lib/store";
 export default function ParentSettings() {
   const { t } = useTranslation();
   const { profiles, activeId, selectProfile, setLanguage, removeProfile, resetProgress } = useApp();
+  const { captions, setCaptions } = useApp();
 
   return (
     <Screen>
@@ -56,6 +57,14 @@ export default function ParentSettings() {
           </PaperCard>
         ))}
         <BigButton
+          onPress={() => setCaptions(!captions)}
+          label={t(captions ? "parent.captionsOn" : "parent.captionsOff")}
+          size={64}
+          color={captions ? colors.leaf : colors.card}
+          testID="captions"
+        />
+        <Text style={styles.hint}>{t("parent.captionsHint")}</Text>
+        <BigButton
           onPress={() => router.push("/parent/add-profile")}
           label={t("parent.addPlayer")}
           size={64}
@@ -79,5 +88,6 @@ const styles = StyleSheet.create({
   h1: { fontFamily: fonts.latin, fontSize: 28, color: colors.ink },
   h2: { fontFamily: fonts.latin, fontSize: 20, color: colors.inkSoft },
   body: { fontFamily: fonts.latinRegular, fontSize: 18, color: colors.ink, padding: space.sm },
+  hint: { fontFamily: fonts.latinRegular, fontSize: 15, color: colors.inkSoft },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, padding: space.xs },
 });

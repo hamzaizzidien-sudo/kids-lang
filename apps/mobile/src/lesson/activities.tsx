@@ -10,21 +10,14 @@ import type {
   WhoSaidItView,
   WordView,
 } from "@kids-lang/engine";
-import {
-  BigButton,
-  PaperCard,
-  SpeakerIcon,
-  TargetText,
-  Wiggle,
-  colors,
-  space,
-} from "@kids-lang/ui";
+import { BigButton, PaperCard, SpeakerIcon, NextIcon, Wiggle, colors, space } from "@kids-lang/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
-import Svg, { Path, Polygon } from "react-native-svg";
-import { ConceptArt, ConceptPicture } from "../content/art";
+import Svg, { Polygon } from "react-native-svg";
+import { ConceptArt, ConceptPicture, UnfoldingArt, conceptOf, meaningOf } from "../content/art";
+import { Word } from "./Word";
 import { WordToken, useDropTargets, type ActivityProps } from "./exercises";
 
 /** How long two turned cards stay up before they pair or turn back. */
@@ -35,21 +28,18 @@ export function Meet({
   state,
   onNext,
   disabled,
-  showText,
   lang,
 }: ActivityProps & { state: ExerciseState & { view: MeetView }; onNext: () => void }) {
   const { t } = useTranslation();
   const { prompt, direction } = state.view;
   return (
     <View style={styles.column}>
-      <Animated.View entering={ZoomIn.springify()}>
-        <ConceptPicture conceptId={prompt.conceptId} size={220} />
-      </Animated.View>
-      {showText && prompt.text && (
-        <TargetText direction={direction} lang={lang}>
-          {prompt.text}
-        </TargetText>
-      )}
+      <PaperCard style={styles.meet}>
+        <View style={styles.center}>
+          <UnfoldingArt art={conceptOf(prompt.conceptId).art} size={150} />
+        </View>
+      </PaperCard>
+      <Word word={prompt} direction={direction} lang={lang} size={44} meaning />
       <BigButton
         onPress={onNext}
         disabled={disabled}
@@ -58,9 +48,7 @@ export function Meet({
         color={colors.teal}
         testID="next"
       >
-        <Svg width={40} height={40} viewBox="0 0 24 24">
-          <Path d="M8 4l9 8-9 8z" fill={colors.card} />
-        </Svg>
+        <NextIcon color={colors.card} />
       </BigButton>
     </View>
   );
@@ -87,7 +75,7 @@ export function HideAndSeek({
               disabled={disabled}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={id}
+              accessibilityLabel={meaningOf(id)}
               testID={`hiding-${id}`}
               style={[styles.hidingPlace, { marginTop: i % 2 ? 0 : 36 }]}
             >
@@ -120,18 +108,19 @@ export function WhoSaidIt({
   cast,
   onPick,
   disabled,
+  lang,
 }: ActivityProps & {
   state: ExerciseState & { view: WhoSaidItView };
   /** Filled with each speaker's controller, so the lesson can make them talk. */
   cast: Map<CharacterId, CharacterController>;
   onPick: (character: CharacterId) => void;
 }) {
-  const { picture, sayings, answer } = state.view;
+  const { picture, sayings, answer, direction } = state.view;
   return (
     <View style={styles.column}>
       <ConceptPicture conceptId={picture} size={130} />
       <View style={styles.row}>
-        {sayings.map(({ character }, i) => (
+        {sayings.map(({ character, word }, i) => (
           <Wiggle key={character} active={Boolean(state.highlight) && character === answer}>
             <BigButton
               onPress={() => onPick(character)}
@@ -150,6 +139,7 @@ export function WhoSaidIt({
                 size={110}
                 appearDelaySec={i * 0.3}
               />
+              <Word word={word} direction={direction} lang={lang} size={22} />
             </BigButton>
           </Wiggle>
         ))}
@@ -165,6 +155,7 @@ export function WhatsMissing({
   playWord,
   onDrop,
   disabled,
+  lang,
 }: ActivityProps & {
   state: ExerciseState & { view: WhatsMissingView };
   foldedAway: boolean;
@@ -173,7 +164,7 @@ export function WhatsMissing({
 }) {
   const [selected, setSelected] = useState<ConceptId>();
   const { register, dropAt } = useDropTargets();
-  const { pictures, words, answer } = state.view;
+  const { pictures, words, answer, direction } = state.view;
   return (
     <View style={styles.apart}>
       <View style={styles.row}>
@@ -207,6 +198,7 @@ export function WhatsMissing({
               disabled={disabled}
               selected={selected === w.conceptId}
               hint={state.highlight === w.conceptId}
+              label={<Word word={w} direction={direction} lang={lang} size={19} onColor />}
               onPick={() => {
                 setSelected(w.conceptId);
                 playWord(w);
@@ -230,6 +222,7 @@ export function PaperPairs({
   playWord,
   onPair,
   disabled,
+  lang,
 }: ActivityProps & {
   state: ExerciseState & { view: PaperPairsView };
   playWord: (w: WordView) => void;
@@ -262,7 +255,7 @@ export function PaperPairs({
             onPress={() => turn(card)}
             disabled={disabled || paired}
             accessibilityRole="button"
-            accessibilityLabel={up ? `${card.kind} ${card.word.conceptId}` : "card"}
+            accessibilityLabel={up ? `${card.kind} ${meaningOf(card.word.conceptId)}` : "card"}
             testID={`card-${card.key}`}
           >
             <Animated.View key={up ? "up" : "down"} entering={ZoomIn.duration(160)}>
@@ -282,7 +275,8 @@ export function PaperPairs({
               ) : (
                 <PaperCard color={paired ? colors.gold : colors.card} style={styles.card}>
                   <View style={styles.center}>
-                    <SpeakerIcon size={64} color={colors.ink} />
+                    <SpeakerIcon size={card.word.text ? 40 : 64} color={colors.ink} />
+                    <Word word={card.word} direction={state.view.direction} lang={lang} size={24} />
                   </View>
                 </PaperCard>
               )}
@@ -303,6 +297,7 @@ const styles = StyleSheet.create({
   words: { minHeight: 92 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   scene: { height: 250 },
+  meet: { width: 200, height: 200 },
   hills: { flex: 1, flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
   hidingPlace: { width: 104, height: 140, alignItems: "center", overflow: "hidden" },
   hill: { position: "absolute", left: 0, right: 0, bottom: 0, height: 78 },

@@ -2,7 +2,7 @@ import { createSession, type Progress } from "@kids-lang/engine";
 import { validateContent, hasErrors } from "@kids-lang/content-schema";
 import {
   SMOOTH_FOLD,
-  conceptArt,
+  paperArt,
   concepts,
   getPack,
   getProfile,
@@ -33,7 +33,7 @@ describe("bundled content", () => {
 
   it("draws every concept, and nothing in it is left to an emoji", () => {
     for (const concept of concepts.values()) {
-      expect(conceptArt[concept.art]!.length).toBeGreaterThan(5);
+      expect(paperArt[concept.art]!.length).toBeGreaterThan(5);
     }
   });
 

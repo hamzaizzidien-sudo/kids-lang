@@ -51,6 +51,8 @@ export const AssetRef = z
 
 export const Concept = z.strictObject({
   id: ConceptId,
+  /** The word in each UI language, for grown-ups and screen readers: { "en-GB": "cat" }. */
+  gloss: z.record(z.string(), z.string().min(1)),
   art: AssetRef,
   sfx: AssetRef.optional(),
   tags: z.array(z.string().min(1)),
@@ -107,6 +109,8 @@ export const Unit = z.strictObject({
   title: z.string().regex(/^[a-z0-9.-]+$/i, "expected an i18n key"),
   theme: z.string().min(1),
   worldArt: AssetRef,
+  /** The origami model each level folds into, Level 1 first. */
+  models: z.array(AssetRef).default([]),
   lessons: z.array(LessonRef),
   ageBands: z.array(AgeBand).min(1),
 });

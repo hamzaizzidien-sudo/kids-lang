@@ -9,6 +9,7 @@ const easing = Object.assign(() => identity, {
   bounce: identity,
   in: () => identity,
   out: () => identity,
+  inOut: () => identity,
   bezier: () => identity,
 });
 const builder = { springify: () => builder, duration: () => builder, delay: () => builder };

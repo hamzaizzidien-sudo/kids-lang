@@ -72,10 +72,14 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
     else error("missing-pack", `Manifest ships "${lang}" but there is no pack for it`);
   }
 
-  for (const concept of concepts.values()) {
-    if (options.assetExists && !options.assetExists(concept.art)) {
-      error("missing-asset", `Concept "${concept.id}": art file "${concept.art}" does not exist`);
+  const checkArt = (ref: string, owner: string) => {
+    if (options.assetExists && !options.assetExists(ref)) {
+      error("missing-asset", `${owner}: art file "${ref}" does not exist`);
     }
+  };
+  for (const concept of concepts.values()) checkArt(concept.art, `Concept "${concept.id}"`);
+  for (const unit of units.values()) {
+    for (const ref of [unit.worldArt, ...unit.models]) checkArt(ref, `Unit "${unit.id}"`);
   }
 
   // Units ↔ lessons ↔ age-band profiles.

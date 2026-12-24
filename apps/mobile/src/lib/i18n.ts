@@ -1,6 +1,8 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
+export const UI_LANGUAGE = "en-GB";
+
 // UI language (English UK at launch), separate from the target language (CLAUDE.md §7).
 // Every line here is spoken to the child; text is for grown-ups and screen readers.
 export const enGB = {
@@ -11,6 +13,7 @@ export const enGB = {
     soon: "Coming soon",
     home: "Back to players",
     smooth: "Smooth the fold",
+    crease: "Run your finger along the line to make the crease!",
   },
   units: {
     "hello-goodbye": "Hello and goodbye",
@@ -43,7 +46,6 @@ export const enGB = {
   },
   reward: {
     sticker: "You earned a sticker!",
-    world: "Your {{unit}} world is growing!",
     goodbye: "Bye bye! See you soon!",
     home: "Back to the map",
   },
@@ -62,6 +64,9 @@ export const enGB = {
     resetProgress: "Reset progress",
     cast: "Cast gallery (dev)",
     done: "Done",
+    captionsOn: "Words on screen: on",
+    captionsOff: "Words on screen: off",
+    captionsHint: "Shows what the characters say, so a grown-up can read along and help.",
   },
 };
 

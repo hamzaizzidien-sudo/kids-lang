@@ -7,19 +7,19 @@ import type {
   ShadowMatchView,
   WordView,
 } from "@kids-lang/engine";
-import { BigButton, MicIcon, SpeakerIcon, TargetText, Wiggle, colors, space } from "@kids-lang/ui";
+import { BigButton, MicIcon, SpeakerIcon, Wiggle, colors, space } from "@kids-lang/ui";
 import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
-import { ConceptPicture } from "../content/art";
+import { ConceptPicture, meaningOf } from "../content/art";
+import { Word } from "./Word";
 
 /** Generous hit area around drop targets: little fingers are imprecise (CLAUDE.md §9). */
 const DROP_SLOP = 40;
 
 export interface ActivityProps {
   disabled: boolean;
-  showText: boolean;
   lang: string;
 }
 
@@ -40,7 +40,7 @@ export function ListenTap({
             disabled={disabled}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel={id}
+            accessibilityLabel={meaningOf(id)}
             testID={`choice-${id}`}
           >
             <ConceptPicture
@@ -61,7 +61,6 @@ export function SayIt({
   onSay,
   disabled,
   listening,
-  showText,
   lang,
 }: ActivityProps & {
   state: ExerciseState & { view: SayItView };
@@ -72,11 +71,7 @@ export function SayIt({
   return (
     <View style={styles.sayIt}>
       <ConceptPicture conceptId={prompt.conceptId} size={150} />
-      {showText && prompt.text && (
-        <TargetText direction={direction} lang={lang}>
-          {prompt.text}
-        </TargetText>
-      )}
+      <Word word={prompt} direction={direction} lang={lang} size={34} meaning />
       <BigButton
         onPress={onSay}
         disabled={disabled}
@@ -126,7 +121,6 @@ export function DragMatch({
   onDrop,
   playWord,
   disabled,
-  showText,
   lang,
 }: ActivityProps & {
   state: ExerciseState & { view: DragMatchView };
@@ -149,13 +143,7 @@ export function DragMatch({
               disabled={disabled}
               selected={selected === w.conceptId}
               hint={state.highlight === w.conceptId}
-              label={
-                showText && w.text ? (
-                  <TargetText direction={direction} lang={lang} size={20}>
-                    {w.text}
-                  </TargetText>
-                ) : undefined
-              }
+              label={<Word word={w} direction={direction} lang={lang} size={19} onColor />}
               onPick={() => {
                 setSelected(w.conceptId);
                 playWord(w);
@@ -183,7 +171,7 @@ export function DragMatch({
                 }}
                 disabled={disabled || matched}
                 accessibilityRole="button"
-                accessibilityLabel={id}
+                accessibilityLabel={meaningOf(id)}
                 testID={`picture-${id}`}
               >
                 <ConceptPicture
@@ -255,7 +243,7 @@ export function WordToken({
             color={selected ? colors.gold : colors.teal}
             testID={`word-${word.conceptId}`}
           >
-            <SpeakerIcon size={40} color={colors.card} />
+            <SpeakerIcon size={label ? 26 : 40} color={selected ? colors.ink : colors.card} />
             {label}
           </BigButton>
         </Wiggle>

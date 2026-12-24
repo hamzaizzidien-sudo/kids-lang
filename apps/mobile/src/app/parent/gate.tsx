@@ -1,4 +1,4 @@
-import { BigButton, PaperCard, colors, fonts, space } from "@kids-lang/ui";
+import { BackIcon, BigButton, PaperCard, colors, fonts, space } from "@kids-lang/ui";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,7 +43,7 @@ export default function ParentGate() {
         </View>
       </PaperCard>
       <BigButton onPress={() => router.back()} label="Back" size={64} color={colors.paper}>
-        <Text style={styles.num}>←</Text>
+        <BackIcon size={32} />
       </BigButton>
     </Screen>
   );

@@ -1,5 +1,8 @@
 {
   "id": "animal.rabbit",
+  "gloss": {
+    "en-GB": "rabbit"
+  },
   "art": "art/placeholder_animal.rabbit.svg",
   "tags": ["animal"]
 }
