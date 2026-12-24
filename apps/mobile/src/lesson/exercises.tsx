@@ -4,6 +4,7 @@ import type {
   ExerciseState,
   ListenTapView,
   SayItView,
+  ShadowMatchView,
   WordView,
 } from "@kids-lang/engine";
 import { BigButton, MicIcon, SpeakerIcon, TargetText, Wiggle, colors, space } from "@kids-lang/ui";
@@ -16,7 +17,7 @@ import { ConceptPicture } from "../content/art";
 /** Generous hit area around drop targets: little fingers are imprecise (CLAUDE.md §9). */
 const DROP_SLOP = 40;
 
-interface Common {
+export interface ActivityProps {
   disabled: boolean;
   showText: boolean;
   lang: string;
@@ -26,7 +27,10 @@ export function ListenTap({
   state,
   onTap,
   disabled,
-}: Common & { state: ExerciseState & { view: ListenTapView }; onTap: (id: ConceptId) => void }) {
+}: ActivityProps & {
+  state: ExerciseState & { view: ListenTapView | ShadowMatchView };
+  onTap: (id: ConceptId) => void;
+}) {
   return (
     <View style={styles.choices}>
       {state.view.choices.map((id) => (
@@ -42,6 +46,7 @@ export function ListenTap({
             <ConceptPicture
               conceptId={id}
               size={96}
+              shadow={state.view.template === "shadowMatch"}
               color={state.highlight === id ? colors.gold : colors.card}
             />
           </Pressable>
@@ -58,7 +63,11 @@ export function SayIt({
   listening,
   showText,
   lang,
-}: Common & { state: ExerciseState & { view: SayItView }; onSay: () => void; listening: boolean }) {
+}: ActivityProps & {
+  state: ExerciseState & { view: SayItView };
+  onSay: () => void;
+  listening: boolean;
+}) {
   const { prompt, direction } = state.view;
   return (
     <View style={styles.sayIt}>
@@ -82,6 +91,32 @@ export function SayIt({
   );
 }
 
+/** Finds which registered view a drag was let go over, forgiving near misses. */
+export function useDropTargets() {
+  const targets = useRef(new Map<string, ComponentRef<typeof View>>());
+
+  const register = (id: string) => (node: ComponentRef<typeof View> | null) => {
+    if (node) targets.current.set(id, node);
+    else targets.current.delete(id);
+  };
+
+  const dropAt = (x: number, y: number, done: (id: string | undefined) => void) => {
+    let pending = targets.current.size;
+    let hit: string | undefined;
+    if (!pending) return done(undefined);
+    targets.current.forEach((node, id) =>
+      node.measureInWindow((left, top, w, h) => {
+        const inX = x >= left - DROP_SLOP && x <= left + w + DROP_SLOP;
+        const inY = y >= top - DROP_SLOP && y <= top + h + DROP_SLOP;
+        if (inX && inY) hit ??= id;
+        if (--pending === 0) done(hit);
+      }),
+    );
+  };
+
+  return { register, dropAt };
+}
+
 /**
  * Drag each spoken word onto its picture. Tapping a word then a picture works too, for
  * children who find dragging hard.
@@ -93,36 +128,14 @@ export function DragMatch({
   disabled,
   showText,
   lang,
-}: Common & {
+}: ActivityProps & {
   state: ExerciseState & { view: DragMatchView };
   onDrop: (word: ConceptId, picture: ConceptId) => void;
   playWord: (w: WordView) => void;
 }) {
   const [selected, setSelected] = useState<ConceptId | undefined>();
-  const pictures = useRef(new Map<ConceptId, ComponentRef<typeof View> | null>());
+  const { register, dropAt } = useDropTargets();
   const { words, direction } = state.view;
-
-  const dropAt = (word: ConceptId, x: number, y: number, done: (hit: boolean) => void) => {
-    const entries = [...pictures.current.entries()];
-    let pending = entries.length;
-    let hit: ConceptId | undefined;
-    if (!pending) return done(false);
-    for (const [id, node] of entries) {
-      node?.measureInWindow((px, py, w, h) => {
-        if (
-          x >= px - DROP_SLOP &&
-          x <= px + w + DROP_SLOP &&
-          y >= py - DROP_SLOP &&
-          y <= py + h + DROP_SLOP
-        )
-          hit ??= id;
-        if (--pending === 0) {
-          if (hit) onDrop(word, hit);
-          done(Boolean(hit));
-        }
-      });
-    }
-  };
 
   return (
     <View style={styles.drag}>
@@ -147,7 +160,12 @@ export function DragMatch({
                 setSelected(w.conceptId);
                 playWord(w);
               }}
-              onRelease={(x, y, done) => dropAt(w.conceptId, x, y, done)}
+              onRelease={(x, y, done) =>
+                dropAt(x, y, (id) => {
+                  if (id) onDrop(w.conceptId, id);
+                  done(Boolean(id));
+                })
+              }
             />
           ))}
       </View>
@@ -157,9 +175,7 @@ export function DragMatch({
           return (
             <Wiggle key={id} active={state.highlight === id}>
               <Pressable
-                ref={(n) => {
-                  pictures.current.set(id, n);
-                }}
+                ref={register(id)}
                 onPress={() => {
                   if (!selected || matched) return;
                   onDrop(selected, id);
@@ -184,7 +200,8 @@ export function DragMatch({
   );
 }
 
-function WordToken({
+/** A spoken word: tap to hear and pick it, or drag it somewhere. */
+export function WordToken({
   word,
   disabled,
   selected,

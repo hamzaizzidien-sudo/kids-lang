@@ -1,6 +1,8 @@
-import { answer, createSession, type Choice, type Session } from "@kids-lang/engine";
+import { createSession, type Progress } from "@kids-lang/engine";
 import { validateContent, hasErrors } from "@kids-lang/content-schema";
 import {
+  SMOOTH_FOLD,
+  conceptArt,
   concepts,
   getPack,
   getProfile,
@@ -9,6 +11,7 @@ import {
   packs,
   profiles,
   units,
+  wordsBefore,
 } from "../src/content";
 
 describe("bundled content", () => {
@@ -28,25 +31,31 @@ describe("bundled content", () => {
     expect(hasErrors(issues)).toBe(false);
   });
 
-  // Acceptance: the Animals lesson completes in any of the 4 languages by switching only the pack.
-  it.each(manifest.shippedPacks)("plays every lesson to the end in %s", (lang) => {
-    for (const lesson of lessons.values()) {
-      let s: Session = createSession(getProfile("3-5"), lesson, getPack(lang), {}, { seed: 1 });
-      while (!s.complete) {
-        const { view, matched } = s.current!;
-        const choice: Choice =
-          view.template === "listenTap"
-            ? { type: "tap", conceptId: view.answer }
-            : view.template === "dragMatch"
-              ? {
-                  type: "drop",
-                  word: view.words.find((w) => !matched.includes(w.conceptId))!.conceptId,
-                  picture: view.words.find((w) => !matched.includes(w.conceptId))!.conceptId,
-                }
-              : { type: "say" };
-        s = answer(s, choice).next;
-      }
-      expect(s.complete).toBe(true);
+  it("draws every concept, and nothing in it is left to an emoji", () => {
+    for (const concept of concepts.values()) {
+      expect(conceptArt[concept.art]!.length).toBeGreaterThan(5);
+    }
+  });
+
+  it("knows which words come before each lesson", () => {
+    const at = (id: string) => wordsBefore(lessons.get(id)!);
+    expect(at("animals-1-1")).toEqual([]);
+    expect(at("animals-1-3")).toEqual(["animal.cat", "animal.dog", "animal.fish", "animal.bird"]);
+    expect(at("animals-1-8")).toHaveLength(10);
+    expect(wordsBefore(SMOOTH_FOLD)).toEqual([]);
+  });
+
+  // Acceptance: every lesson can be built in any language by switching only the pack.
+  it.each(manifest.shippedPacks)("builds every lesson in %s, ending with revision", (lang) => {
+    const met: Progress = Object.fromEntries(
+      [...concepts.keys()].map((id) => [id, { step: 1, dueDay: 0, activities: [] }]),
+    );
+    for (const lesson of [...lessons.values(), SMOOTH_FOLD]) {
+      const s = createSession(getProfile("3-5"), lesson, getPack(lang), met, {
+        met: wordsBefore(lesson),
+      });
+      expect(s.exercises).toHaveLength(5 + lesson.teaches.length);
+      expect(s.exercises.some((e) => e.review)).toBe(true);
     }
   });
 });

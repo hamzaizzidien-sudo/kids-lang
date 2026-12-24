@@ -1,4 +1,4 @@
-import type { AgeBand, CharacterId, ConceptId } from "@kids-lang/content-schema";
+import type { AgeBand, CharacterId, ConceptId, ExerciseTemplate } from "@kids-lang/content-schema";
 import type { Progress } from "@kids-lang/engine";
 import { storage } from "./storage";
 import { create } from "zustand";
@@ -14,12 +14,27 @@ export interface ChildProfile {
   avatar: CharacterId;
   ageBand: AgeBand;
   lang?: string;
-  /** Per target language, so switching languages doesn't mix up strengths. */
-  learning: Record<
-    string,
-    { progress: Progress; completedLessons: string[]; stickers: ConceptId[] }
-  >;
+  /** Per target language, so switching languages doesn't mix up what is known. */
+  learning: Record<string, Learning>;
 }
+
+export interface Learning {
+  progress: Progress;
+  completedLessons: string[];
+  stickers: ConceptId[];
+  /** The activity that opened the last lesson, so the next one opens differently. */
+  lastOpener?: ExerciseTemplate;
+}
+
+export interface LessonResult {
+  /** Absent for "smooth the fold" revision, which isn't on the path. */
+  lessonId?: string;
+  progress: Progress;
+  sticker?: ConceptId;
+  opener?: ExerciseTemplate;
+}
+
+const NO_LEARNING: Learning = { progress: {}, completedLessons: [], stickers: [] };
 
 interface AppState {
   profiles: ChildProfile[];
@@ -28,7 +43,7 @@ interface AppState {
   removeProfile(id: string): void;
   selectProfile(id: string): void;
   setLanguage(lang: string): void;
-  finishLesson(lessonId: string, progress: Progress, sticker?: ConceptId): void;
+  finishLesson(result: LessonResult): void;
   resetProgress(id: string): void;
 }
 
@@ -58,20 +73,22 @@ export const useApp = create<AppState>()(
       setLanguage(lang) {
         updateActive(set, get, (p) => ({ ...p, lang }));
       },
-      finishLesson(lessonId, progress, sticker) {
+      finishLesson({ lessonId, progress, sticker, opener }) {
         updateActive(set, get, (p) => {
           if (!p.lang) return p;
-          const cur = p.learning[p.lang] ?? { progress: {}, completedLessons: [], stickers: [] };
+          const cur = p.learning[p.lang] ?? NO_LEARNING;
           return {
             ...p,
             learning: {
               ...p.learning,
               [p.lang]: {
                 progress,
-                completedLessons: cur.completedLessons.includes(lessonId)
-                  ? cur.completedLessons
-                  : [...cur.completedLessons, lessonId],
+                completedLessons:
+                  !lessonId || cur.completedLessons.includes(lessonId)
+                    ? cur.completedLessons
+                    : [...cur.completedLessons, lessonId],
                 stickers: sticker ? [...cur.stickers, sticker] : cur.stickers,
+                lastOpener: opener ?? cur.lastOpener,
               },
             },
           };
@@ -83,7 +100,17 @@ export const useApp = create<AppState>()(
         }));
       },
     }),
-    { name: "kids-lang", version: 1, storage: createJSONStorage(() => storage) },
+    {
+      name: "kids-lang",
+      version: 2,
+      storage: createJSONStorage(() => storage),
+      // Version 1 was the first prototype: its lessons and scores no longer exist, so keep the
+      // players and start their learning afresh.
+      migrate: (saved) => {
+        const state = saved as AppState;
+        return { ...state, profiles: state.profiles.map((p) => ({ ...p, learning: {} })) };
+      },
+    },
   ),
 );
 
@@ -100,14 +127,8 @@ export function useActiveProfile(): ChildProfile | undefined {
   return useApp((s) => s.profiles.find((p) => p.id === s.activeId));
 }
 
-export function learningFor(profile: ChildProfile | undefined, lang: string | undefined) {
-  return (
-    (profile && lang && profile.learning[lang]) || {
-      progress: {},
-      completedLessons: [],
-      stickers: [],
-    }
-  );
+export function learningFor(profile: ChildProfile | undefined, lang: string | undefined): Learning {
+  return (profile && lang && profile.learning[lang]) || NO_LEARNING;
 }
 
 // The parent gate opens for a few minutes, in memory only.

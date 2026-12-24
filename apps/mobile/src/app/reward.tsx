@@ -18,10 +18,11 @@ export default function Reward() {
   const { t } = useTranslation();
   const { lessonId, sticker } = useLocalSearchParams<{ lessonId: string; sticker?: string }>();
   const profile = useActiveProfile();
-  const [phase, setPhase] = useState<Phase>(sticker ? "sticker" : "world");
   const zuzu = useRef<CharacterController>(null);
   const mina = useRef<CharacterController>(null);
   const unit = units.find((u) => u.id === lessons.get(lessonId)?.unitId);
+  // "Smooth the fold" isn't part of a unit, so it has no world to grow.
+  const [phase, setPhase] = useState<Phase>(sticker ? "sticker" : unit ? "world" : "goodbye");
   const unitName = unit ? t(`units.${unit.id}`) : "";
   const learning = learningFor(profile, profile?.lang);
   const done = unit
@@ -39,14 +40,16 @@ export default function Reward() {
         ]);
         await wait(MIN_STEP_MS);
         if (!alive) return;
-        setPhase("world");
       }
-      await wait(300);
-      await zuzu.current?.talk(
-        ttsRef(t("reward.world", { unit: unitName }), "en-GB", "cheerleader"),
-      );
-      await wait(MIN_STEP_MS);
-      if (!alive) return;
+      if (unit) {
+        setPhase("world");
+        await wait(300);
+        await zuzu.current?.talk(
+          ttsRef(t("reward.world", { unit: unitName }), "en-GB", "cheerleader"),
+        );
+        await wait(MIN_STEP_MS);
+        if (!alive) return;
+      }
       setPhase("goodbye");
       await wait(1300);
       await mina.current?.talk(ttsRef(t("reward.goodbye"), "en-GB", "calm"));

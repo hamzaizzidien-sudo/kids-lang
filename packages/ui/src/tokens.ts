@@ -10,6 +10,7 @@ export const colors = {
   goldDark: "#C9982A",
   coral: "#F6A79B",
   leaf: "#A8D98A",
+  sky: "#CFE9F2",
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
