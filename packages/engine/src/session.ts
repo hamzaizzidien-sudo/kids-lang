@@ -1,22 +1,25 @@
 import type {
   AgeBandProfile,
   ConceptId,
-  Exercise,
+  ExerciseTemplate,
   LanguagePack,
   Lesson,
 } from "@kids-lang/content-schema";
-import { recordAnswer, weakConcepts, type Progress } from "./progress";
-import { createRng, shuffle } from "./rng";
+import { mixLesson, type PlannedExercise } from "./mixer";
+import { recordAnswer, recordMeeting, type Progress } from "./progress";
+import { createRng } from "./rng";
 import { TEMPLATES } from "./templates";
 import { EngineError, type Choice, type ExerciseView, type Feedback } from "./types";
 
 export interface SessionOptions {
-  /** Seed for choice order and review picks. Same inputs + seed = same session. */
+  /** Seed for the activity mix, choice order and revision picks. Same inputs + seed = same session. */
   seed?: number;
   /** Epoch ms used for spaced-repetition decay. */
   now?: number;
-  /** Most review exercises to mix in (default 1). */
-  maxReview?: number;
+  /** Words taught in earlier lessons, for choices and revision. */
+  met?: readonly ConceptId[];
+  /** The activity that opened the last lesson (Session.opener), so this one opens differently. */
+  lastOpener?: ExerciseTemplate;
 }
 
 /** What the screen renders right now. */
@@ -24,7 +27,7 @@ export interface ExerciseState {
   view: ExerciseView;
   /** Set after a wrong answer: the item to wiggle until the child gets it. */
   highlight?: ConceptId;
-  /** dragMatch: words already placed on their pictures. */
+  /** dragMatch and paperPairs: words already matched. */
   matched: ConceptId[];
   /** Wrong answers so far on this exercise. Never ends the lesson. */
   mistakes: number;
@@ -46,6 +49,8 @@ export interface Session {
   /** Updated spaced-repetition scores; persist this when the session ends. */
   readonly progress: Progress;
   readonly reward: SessionReward;
+  /** The first activity after any new words are met. */
+  readonly opener: ExerciseTemplate | undefined;
   /** Concepts already scored this exercise, so retries don't count twice. */
   readonly scored: readonly ConceptId[];
 }
@@ -65,30 +70,26 @@ export function createSession(
 ): Session {
   const rng = createRng(options.seed ?? 1);
   const now = options.now ?? Date.now();
-  const [, maxExercises] = profile.sessionExercises;
 
-  const runnable = lesson.exercises.filter(
-    (ex) => TEMPLATES[ex.template] && profile.allowedTemplates.includes(ex.template),
-  );
-  const review = pickReview(runnable, pack, profile, progress, now, options.maxReview ?? 1, rng);
-  const planned = runnable.slice(0, maxExercises - review.length);
-
-  // Mix each review exercise in at a random spot after the first exercise.
-  const exercises: Array<{ ex: Exercise; review: boolean }> = planned.map((ex) => ({
-    ex,
-    review: false,
-  }));
-  for (const ex of review) {
-    const at = 1 + Math.floor(rng() * exercises.length);
-    exercises.splice(at, 0, { ex, review: true });
-  }
-  const views = exercises.map(({ ex, review }) => ({
+  const planned: PlannedExercise[] = lesson.exercises.length
+    ? lesson.exercises
+        .filter((ex) => TEMPLATES[ex.template] && profile.allowedTemplates.includes(ex.template))
+        .map((ex) => ({ ex, review: false }))
+    : mixLesson(
+        lesson,
+        pack,
+        profile,
+        progress,
+        { met: options.met ?? [], lastOpener: options.lastOpener, now },
+        rng,
+      );
+  const views = planned.map(({ ex, review }) => ({
     ...TEMPLATES[ex.template]!(ex, pack, profile, rng),
     review,
   }));
   if (views.length === 0) throw new EngineError(`Lesson "${lesson.id}" has no runnable exercises`);
 
-  const targets = [...new Set(planned.flatMap((ex) => ex.targets))];
+  const targets = [...new Set(planned.flatMap(({ ex }) => ex.targets))];
   const reward: SessionReward = {
     ...(profile.rewards.includes("stickers")
       ? { sticker: targets[Math.floor(rng() * targets.length)]! }
@@ -106,13 +107,14 @@ export function createSession(
     complete: false,
     progress,
     reward,
+    opener: views.find((v) => v.template !== "meet")?.template,
     scored: [],
   };
 }
 
 /**
  * Apply one answer. Wrong answers never end the lesson: the same exercise repeats with the
- * correct item highlighted. Only first tries move spaced-repetition strength.
+ * correct item highlighted. Only first tries count towards knowing a word.
  */
 export function answer(session: Session, choice: Choice, now: number = Date.now()): AnswerResult {
   const state = session.current;
@@ -120,7 +122,15 @@ export function answer(session: Session, choice: Choice, now: number = Date.now(
   const { view } = state;
 
   switch (view.template) {
-    case "listenTap": {
+    case "meet": {
+      if (choice.type !== "next") throw wrongChoice(view.template, choice);
+      const next = advance(practised(session, [view.prompt.conceptId], now));
+      return { correct: true, feedback: "carry-on", next };
+    }
+
+    case "listenTap":
+    case "shadowMatch":
+    case "hideAndSeek": {
       if (choice.type !== "tap") throw wrongChoice(view.template, choice);
       const correct = choice.conceptId === view.answer;
       const scored = score(session, view.answer, correct, now);
@@ -148,11 +158,51 @@ export function answer(session: Session, choice: Choice, now: number = Date.now(
       return { correct, feedback: "celebrate", next };
     }
 
+    case "whoSaidIt": {
+      if (choice.type !== "character") throw wrongChoice(view.template, choice);
+      const correct = choice.character === view.answer;
+      const scored = score(session, view.picture, correct, now);
+      return correct
+        ? { correct, feedback: "celebrate", next: advance(scored) }
+        : { correct, feedback: "oops-retry", next: retry(scored, view.picture) };
+    }
+
+    case "whatsMissing": {
+      if (choice.type !== "drop") throw wrongChoice(view.template, choice);
+      const correct = choice.word === view.answer;
+      const scored = score(session, view.answer, correct, now);
+      return correct
+        ? { correct, feedback: "celebrate", next: advance(scored) }
+        : { correct, feedback: "oops-retry", next: retry(scored, view.answer) };
+    }
+
+    case "paperPairs": {
+      if (choice.type !== "pair") throw wrongChoice(view.template, choice);
+      const [a, b] = choice.keys.map((key) => view.cards.find((c) => c.key === key));
+      if (!a || !b || a === b) throw new EngineError("A pair needs two different cards");
+      const conceptId = a.word.conceptId;
+      if (state.matched.includes(conceptId) || state.matched.includes(b.word.conceptId)) {
+        throw new EngineError("That card is already paired");
+      }
+      // Turning over the wrong card is how the game works, so it is never a mistake.
+      if (conceptId !== b.word.conceptId) {
+        return { correct: false, feedback: "carry-on", next: session };
+      }
+      const matched = [...state.matched, conceptId];
+      const seen = practised(session, [conceptId], now);
+      const next =
+        matched.length * 2 === view.cards.length
+          ? advance(seen)
+          : { ...seen, current: { ...state, matched } };
+      return { correct: true, feedback: "celebrate", next };
+    }
+
     case "sayIt": {
       if (choice.type !== "say") throw wrongChoice(view.template, choice);
       // The attempt is what we reward. Recognition is unreliable for young voices, so it
-      // neither blocks progress nor changes strength.
-      return { correct: true, feedback: "celebrate", next: advance(session) };
+      // neither blocks progress nor counts towards knowing the word.
+      const next = advance(practised(session, [view.prompt.conceptId], now));
+      return { correct: true, feedback: "celebrate", next };
     }
   }
 }
@@ -182,42 +232,21 @@ function score(session: Session, conceptId: ConceptId, correct: boolean, now: nu
   if (session.scored.includes(conceptId)) return session;
   return {
     ...session,
-    progress: recordAnswer(session.progress, conceptId, correct, now),
+    progress: recordAnswer(
+      session.progress,
+      conceptId,
+      session.current!.view.template,
+      correct,
+      now,
+    ),
     scored: [...session.scored, conceptId],
   };
 }
 
-function pickReview(
-  runnable: Exercise[],
-  pack: LanguagePack,
-  profile: AgeBandProfile,
-  progress: Progress,
-  now: number,
-  maxReview: number,
-  rng: () => number,
-): Exercise[] {
-  if (!profile.allowedTemplates.includes("listenTap")) return [];
-  const [minExercises, maxExercises] = profile.sessionExercises;
-  // Review fills spare slots up to the max, and may replace lesson exercises down to the min.
-  const lessonLength = Math.min(runnable.length, maxExercises);
-  const spare = maxExercises - lessonLength;
-  const trimmable = Math.max(0, lessonLength - minExercises);
-  const room = Math.min(maxReview, spare + trimmable);
-
-  const lessonConcepts = [
-    ...new Set(runnable.flatMap((ex) => [...ex.targets, ...(ex.distractors ?? [])])),
-  ].filter((id) => pack.lexemes[id]?.audio.guide);
-  const weak = weakConcepts(progress, now).filter(
-    (id) => !lessonConcepts.includes(id) && pack.lexemes[id]?.audio.guide,
-  );
-
-  return weak.slice(0, room).map((id) => ({
-    id: `review-${id.replace(/\./g, "-")}`,
-    template: "listenTap",
-    targets: [id],
-    distractors: shuffle(lessonConcepts, rng).slice(0, profile.maxChoices - 1),
-    speakers: ["guide"],
-  }));
+/** The child worked with these words, but nothing showed whether they know them. */
+function practised(session: Session, ids: readonly ConceptId[], now: number): Session {
+  const progress = ids.reduce((p, id) => recordMeeting(p, id, now), session.progress);
+  return { ...session, progress };
 }
 
 function wrongChoice(template: string, choice: Choice): EngineError {

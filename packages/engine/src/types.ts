@@ -53,12 +53,77 @@ export interface SayItView extends BaseView {
   prompt: WordView;
 }
 
-export type ExerciseView = ListenTapView | DragMatchView | SayItView;
+/** A new word unfolds: see it, hear it, tap to carry on. Not a test. */
+export interface MeetView extends BaseView {
+  template: "meet";
+  prompt: WordView;
+}
+
+/** Hear a word, pick its folded-paper shadow. */
+export interface ShadowMatchView extends BaseView {
+  template: "shadowMatch";
+  prompt: WordView;
+  choices: ConceptId[];
+  answer: ConceptId;
+}
+
+/** Hear a word, find it peeking out from behind the folded hills. */
+export interface HideAndSeekView extends BaseView {
+  template: "hideAndSeek";
+  prompt: WordView;
+  /** Who is hiding, in hiding-place order. Includes the answer. */
+  choices: ConceptId[];
+  answer: ConceptId;
+}
+
+/** Two characters each say a word; tap the one who named the picture. */
+export interface WhoSaidItView extends BaseView {
+  template: "whoSaidIt";
+  picture: ConceptId;
+  sayings: Array<{ character: CharacterId; word: WordView }>;
+  answer: CharacterId;
+}
+
+/** One picture folds away; put the right spoken word in the gap. */
+export interface WhatsMissingView extends BaseView {
+  template: "whatsMissing";
+  /** Every picture, in display order. */
+  pictures: ConceptId[];
+  words: WordView[];
+  answer: ConceptId;
+}
+
+export interface PairCard {
+  key: string;
+  kind: "sound" | "picture";
+  word: WordView;
+}
+
+/** Flip cards to pair a spoken word with its picture. */
+export interface PaperPairsView extends BaseView {
+  template: "paperPairs";
+  cards: PairCard[];
+}
+
+export type ExerciseView =
+  | MeetView
+  | ListenTapView
+  | DragMatchView
+  | SayItView
+  | ShadowMatchView
+  | HideAndSeekView
+  | WhoSaidItView
+  | WhatsMissingView
+  | PaperPairsView;
 
 export type Choice =
+  | { type: "next" }
+  | { type: "character"; character: CharacterId }
+  | { type: "pair"; keys: readonly [string, string] }
   | { type: "tap"; conceptId: ConceptId }
   | { type: "drop"; word: ConceptId; picture: ConceptId }
   /** A "Say it!" attempt. `heard` is optional on-device recognition output; it never decides progress. */
   | { type: "say"; heard?: string };
 
-export type Feedback = "celebrate" | "oops-retry";
+/** "carry-on" is for moments with no right or wrong, such as two cards that don't pair. */
+export type Feedback = "celebrate" | "oops-retry" | "carry-on";
