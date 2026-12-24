@@ -30,5 +30,6 @@
       "id": "animals-1-8"
     }
   ],
-  "ageBands": ["3-5"]
+  "ageBands": ["3-5"],
+  "models": ["art/placeholder_model.dog.svg"]
 }

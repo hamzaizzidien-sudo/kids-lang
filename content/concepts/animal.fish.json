@@ -1,5 +1,8 @@
 {
   "id": "animal.fish",
+  "gloss": {
+    "en-GB": "fish"
+  },
   "art": "art/placeholder_animal.fish.svg",
   "tags": ["animal"]
 }
