@@ -8,7 +8,7 @@ import {
   type AgeBand,
   type ConceptId,
 } from "@kids-lang/content-schema";
-import { audioAssets, conceptArt, rawContent } from "./generated";
+import { audioAssets, paperArt, rawContent } from "./generated";
 
 // Parse the bundled content once at startup; a broken pack fails loudly in dev.
 export const manifest = ContentManifest.parse(rawContent.manifest);
@@ -26,7 +26,7 @@ export const packs = new Map(
   rawContent.packs.map((p) => LanguagePack.parse(p)).map((p) => [p.lang, p]),
 );
 
-export { audioAssets, conceptArt };
+export { audioAssets, paperArt };
 
 /** "Smooth the fold": revision from every topic, offered when several words are due. */
 export const SMOOTH_FOLD = Lesson.parse({

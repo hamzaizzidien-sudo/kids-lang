@@ -8,7 +8,14 @@ import {
   type Session,
   type WordView,
 } from "@kids-lang/engine";
-import { HoldToExit, ReplayAudioButton, colors, space } from "@kids-lang/ui";
+import {
+  HoldToExit,
+  ReplayAudioButton,
+  SpeechBubble,
+  SpokenLine,
+  colors,
+  space,
+} from "@kids-lang/ui";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +30,7 @@ import {
 } from "../../content";
 import { HideAndSeek, Meet, PaperPairs, WhatsMissing, WhoSaidIt } from "../../lesson/activities";
 import { DragMatch, ListenTap, SayIt } from "../../lesson/exercises";
+import { Word } from "../../lesson/Word";
 import { audio, ttsRef } from "../../lib/audio";
 import { Screen } from "../../lib/Screen";
 import { learningFor, useActiveProfile, useApp } from "../../lib/store";
@@ -46,7 +54,10 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const profile = useActiveProfile()!;
   const finishLesson = useApp((s) => s.finishLesson);
   const pack = getPack(lang);
-  const ageBand = getProfile(profile.ageBand);
+  const captions = useApp((s) => s.captions);
+  const band = getProfile(profile.ageBand);
+  // Words on screen are for the grown-up, so they can show at an age that can't read yet.
+  const ageBand = { ...band, showText: band.showText || captions };
 
   const [session, setSession] = useState<Session>(() => {
     const { progress, lastOpener } = learningFor(profile, lang);
@@ -191,6 +202,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
 
   const finish = (done: Session) => {
     const onPath = lesson.id !== SMOOTH_FOLD.id;
+    const firstTime = onPath && !learningFor(profile, lang).completedLessons.includes(lesson.id);
     finishLesson({
       lessonId: onPath ? lesson.id : undefined,
       progress: done.progress,
@@ -199,7 +211,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
     });
     router.replace({
       pathname: "/reward",
-      params: { lessonId: lesson.id, sticker: done.reward.sticker ?? "" },
+      params: { sticker: done.reward.sticker ?? "", crease: firstTime ? lesson.id : "" },
     });
   };
 
@@ -220,7 +232,20 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const progress = useMemo(() => session.exercises.map((_, i) => i < session.index), [session]);
 
   if (!view || !state) return null;
-  const common = { disabled: busy || !ready, showText: ageBand.showText, lang };
+  const common = { disabled: busy || !ready, lang };
+  const replay = () => !busy && void prompt(view);
+  const line = kikoVisible
+    ? t("lesson.oops")
+    : view.template === "whatsMissing" && !foldedAway
+      ? t("lesson.whatsMissingLook")
+      : t(`lesson.${view.template}`);
+  /** The word being asked for. Activities that show their own words don't repeat it here. */
+  const asked =
+    view.template === "listenTap" ||
+    view.template === "shadowMatch" ||
+    view.template === "hideAndSeek"
+      ? view.prompt
+      : undefined;
 
   return (
     <Screen>
@@ -237,19 +262,33 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
       </View>
 
       <View style={styles.stage}>
-        {view.template === "whoSaidIt" ? (
-          <View />
-        ) : (
+        {view.template !== "whoSaidIt" && (
           <PaperCharacter
             key={view.speaker}
             ref={narrator}
             character={view.speaker}
             mood="wave"
-            size={150}
+            size={captions ? 112 : 150}
           />
         )}
-        {kikoVisible && <PaperCharacter ref={kiko} character="silly" mood="oops" size={110} />}
-        <ReplayAudioButton onPress={() => !busy && void prompt(view)} />
+        {kikoVisible && <PaperCharacter ref={kiko} character="silly" mood="oops" size={86} />}
+        {captions ? (
+          <SpeechBubble style={styles.bubble} below={view.template === "whoSaidIt" && !kikoVisible}>
+            <SpokenLine>{line}</SpokenLine>
+            {asked && (
+              <Word
+                word={asked}
+                direction={view.direction}
+                lang={lang}
+                size={30}
+                meaning={state.mistakes > 0}
+              />
+            )}
+            <ReplayAudioButton size={64} onPress={replay} />
+          </SpeechBubble>
+        ) : (
+          <ReplayAudioButton onPress={replay} />
+        )}
       </View>
 
       <View style={styles.exercise}>
@@ -333,9 +372,10 @@ const styles = StyleSheet.create({
   dotNow: { backgroundColor: colors.gold },
   stage: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
     minHeight: 190,
   },
+  bubble: { flex: 1 },
   exercise: { flex: 1, justifyContent: "center" },
 });

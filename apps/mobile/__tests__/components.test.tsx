@@ -22,7 +22,7 @@ function show<T extends ExerciseTemplate>(template: T, extra: object = {}) {
   return current as ExerciseState & { view: Extract<ExerciseView, { template: T }> };
 }
 const inRoot = (el: ReactElement) => render(<GestureHandlerRootView>{el}</GestureHandlerRootView>);
-const common = { disabled: false, showText: false, lang: "ar" };
+const common = { disabled: false, lang: "ar" };
 
 describe("TargetText", () => {
   it("renders Arabic right-to-left inside the left-to-right app", async () => {

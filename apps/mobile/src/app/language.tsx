@@ -1,8 +1,16 @@
 import { PaperCharacter } from "@kids-lang/characters";
-import { BigButton, SpeakerIcon, TargetText, colors, fonts, space } from "@kids-lang/ui";
+import {
+  BigButton,
+  SpeakerIcon,
+  SpeechBubble,
+  SpokenLine,
+  TargetText,
+  colors,
+  space,
+} from "@kids-lang/ui";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { getPack, manifest, speechLocale } from "../content";
 import { audio, ttsRef } from "../lib/audio";
 import { Screen } from "../lib/Screen";
@@ -13,13 +21,18 @@ import { useNarrator } from "../lib/useNarrator";
 export default function LanguagePicker() {
   const { t } = useTranslation();
   const setLanguage = useApp((s) => s.setLanguage);
+  const captions = useApp((s) => s.captions);
   const nilo = useNarrator(t("language.title"));
 
   return (
     <Screen>
       <View style={styles.header}>
         <PaperCharacter ref={nilo} character="guide" mood="listening" size={130} />
-        <Text style={styles.title}>{t("language.title")}</Text>
+        {captions && (
+          <SpeechBubble>
+            <SpokenLine size={22}>{t("language.title")}</SpokenLine>
+          </SpeechBubble>
+        )}
       </View>
       <ScrollView contentContainerStyle={styles.list}>
         {manifest.shippedPacks.map((lang) => {
@@ -59,7 +72,6 @@ export default function LanguagePicker() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: space.md },
-  title: { fontFamily: fonts.latin, fontSize: 26, color: colors.ink, flexShrink: 1 },
   list: { gap: space.md, paddingVertical: space.md },
   row: { flexDirection: "row", gap: space.md, alignItems: "stretch" },
 });

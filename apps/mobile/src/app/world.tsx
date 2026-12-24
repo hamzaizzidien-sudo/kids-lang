@@ -1,153 +1,133 @@
 import { PaperCharacter } from "@kids-lang/characters";
 import { dueWords } from "@kids-lang/engine";
-import { BigButton, PaperCard, colors, fonts, space } from "@kids-lang/ui";
-import { Redirect, router } from "expo-router";
+import { BigButton, colors, space } from "@kids-lang/ui";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SMOOTH_FOLD, lessons, units } from "../content";
-import { ConceptArt, placeholderEmoji } from "../content/art";
-import { Screen } from "../lib/Screen";
-import { learningFor, useActiveProfile } from "../lib/store";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { SMOOTH_FOLD, units } from "../content";
+import { ConceptArt, meaningOf } from "../content/art";
+import { learningFor, useActiveProfile, useApp } from "../lib/store";
 import { useNarrator } from "../lib/useNarrator";
+import { lessonStops } from "../map/geometry";
+import { ClosedTopic, OpenTopic } from "../map/TopicRegion";
 
 /** Offer extra revision once this many words are ready to come back. */
 const SMOOTH_WHEN_DUE = 4;
 
-/** World map. Tamu (explorer) unfolds to introduce the unit. Units without lessons stay folded. */
+// Topics you can play come first, so the path never starts with a locked door.
+const TOPICS = [...units].sort((a, b) => Number(!a.lessons.length) - Number(!b.lessons.length));
+const OPEN = TOPICS[0]!;
+
+/**
+ * The map: one long sheet of paper, folded along its path. Finishing a lesson brings the child
+ * back here with `crease` set, to make the next fold themselves.
+ */
 export default function World() {
   const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
+  const { crease } = useLocalSearchParams<{ crease?: string }>();
   const profile = useActiveProfile();
-  const firstOpen = units.find((u) => u.lessons.length > 0);
-  const tamu = useNarrator(
-    firstOpen && t("world.intro", { unit: t(`units.${firstOpen.id}`) }),
-    "explorer",
-  );
+  const captions = useApp((s) => s.captions);
+  const [made, setMade] = useState<string>();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const learning = learningFor(profile, profile?.lang);
+  const just = OPEN.lessons.findIndex((l) => l.id === crease);
+  const waiting =
+    just >= 0 && crease !== made && learning.completedLessons.includes(OPEN.lessons[just]!.id);
+  const line = waiting ? t("world.crease") : t("world.intro", { unit: t(`units.${OPEN.id}`) });
+  const tamu = useNarrator(line, "explorer");
+
+  // Keep the child's place on the path in view.
+  const next = OPEN.lessons.findIndex((l) => !learning.completedLessons.includes(l.id));
+  const place = waiting ? just + 0.5 : next === -1 ? OPEN.lessons.length : next;
+  useEffect(() => {
+    const stops = lessonStops(OPEN.lessons.length, width);
+    const [a, b] = [stops[Math.floor(place)]!, stops[Math.ceil(place)]!];
+    const y = Math.max(0, (a.y + b.y) / 2 - height * 0.42);
+    const timer = setTimeout(() => scroll.current?.scrollTo({ y, animated: true }), 250);
+    return () => clearTimeout(timer);
+  }, [place, width, height]);
+
   if (!profile) return <Redirect href="/" />;
   if (!profile.lang) return <Redirect href="/language" />;
-  const learning = learningFor(profile, profile.lang);
   const due = dueWords(learning.progress, Date.now());
   const play = (lessonId: string) =>
     router.push({ pathname: "/lesson/[lessonId]", params: { lessonId } });
 
   return (
-    <Screen>
+    <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.top}>
         <BigButton onPress={() => router.dismissTo("/")} label={t("world.home")} size={64}>
           <PaperCharacter
             interactive={false}
             character={profile.avatar}
             mood="wave"
-            size={52}
+            size={46}
             appearOnMount={false}
           />
         </BigButton>
-        <View style={styles.stickers} accessibilityLabel={`${learning.stickers.length} stickers`}>
-          {learning.stickers.slice(-6).map((s, i) => (
-            <ConceptArt key={`${s}${i}`} conceptId={s} size={32} />
-          ))}
-        </View>
-      </View>
-      <ScrollView contentContainerStyle={styles.map}>
-        {due.length >= SMOOTH_WHEN_DUE && (
+        {due.length >= SMOOTH_WHEN_DUE && !waiting && (
           <BigButton
             onPress={() => play(SMOOTH_FOLD.id)}
             label={t("world.smooth")}
-            size={88}
+            size={64}
             color={colors.leaf}
             testID="smooth-the-fold"
           >
             <View style={styles.smooth}>
               {due.slice(0, 3).map((id) => (
-                <ConceptArt key={id} conceptId={id} size={52} />
+                <ConceptArt key={id} conceptId={id} size={34} />
               ))}
             </View>
           </BigButton>
         )}
-        {units.map((unit) => {
-          const open = unit.lessons.length > 0;
-          // Later lessons lean on earlier words, so only the next one opens.
-          const next = unit.lessons.find((l) => !learning.completedLessons.includes(l.id));
-          const done = unit.lessons.filter((l) => learning.completedLessons.includes(l.id)).length;
-          return (
-            <PaperCard
+        <View
+          style={styles.stickers}
+          accessibilityLabel={learning.stickers.map(meaningOf).join(", ")}
+        >
+          {learning.stickers.slice(-4).map((s, i) => (
+            <ConceptArt key={`${s}${i}`} conceptId={s} size={32} />
+          ))}
+        </View>
+      </View>
+      <ScrollView ref={scroll} scrollEnabled={!waiting} testID="map">
+        {TOPICS.map((unit, i) =>
+          unit === OPEN && unit.lessons.length ? (
+            <OpenTopic
               key={unit.id}
-              color={open ? colors.card : colors.paper}
-              style={[styles.unit, !open && styles.folded]}
-            >
-              <View style={styles.unitHead}>
-                <Text style={styles.unitEmoji}>{placeholderEmoji(`unit.${unit.id}`)}</Text>
-                {open && unit.id === firstOpen?.id && (
-                  <PaperCharacter
-                    ref={tamu}
-                    character="explorer"
-                    mood="wave"
-                    size={110}
-                    appearDelaySec={0.2}
-                  />
-                )}
-                <Text
-                  style={styles.unitTitle}
-                  accessibilityLabel={
-                    open ? t(`units.${unit.id}`) : `${t(`units.${unit.id}`)}, ${t("world.soon")}`
-                  }
-                >
-                  {open ? `★ ${done}` : "…"}
-                </Text>
-              </View>
-              {open && (
-                <View style={styles.stones}>
-                  {unit.lessons.map((ref, i) => {
-                    const complete = learning.completedLessons.includes(ref.id);
-                    return (
-                      <BigButton
-                        key={ref.id}
-                        onPress={() => play(ref.id)}
-                        label={`${t(`units.${unit.id}`)} ${i + 1}`}
-                        size={68}
-                        color={
-                          complete ? colors.gold : ref.id === next?.id ? colors.teal : colors.paper
-                        }
-                        disabled={!complete && ref.id !== next?.id}
-                        testID={`lesson-${ref.id}`}
-                      >
-                        <Text style={styles.stoneText}>
-                          {lessons.get(ref.id)?.kind === "bigFold" ? "★" : i + 1}
-                        </Text>
-                      </BigButton>
-                    );
-                  })}
-                </View>
-              )}
-            </PaperCard>
-          );
-        })}
+              unit={unit}
+              width={width}
+              completed={learning.completedLessons}
+              pending={waiting ? { lesson: just, onCreased: () => setMade(crease) } : undefined}
+              greeting={captions ? line : undefined}
+              tamu={tamu}
+              onPlay={play}
+            />
+          ) : (
+            <ClosedTopic key={unit.id} unit={unit} width={width} seed={i} />
+          ),
+        )}
       </ScrollView>
-    </Screen>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "center", gap: space.md },
-  stickers: { flexDirection: "row", gap: space.xs, flex: 1, justifyContent: "flex-end" },
-  map: { gap: space.lg, paddingBottom: space.xxl },
-  unit: { padding: space.sm },
-  folded: { opacity: 0.45 },
-  unitHead: { flexDirection: "row", alignItems: "center", gap: space.md },
-  unitEmoji: { fontSize: 44 },
-  unitTitle: {
-    fontFamily: fonts.latin,
-    fontSize: 26,
-    color: colors.goldDark,
-    flex: 1,
-    textAlign: "right",
-  },
-  smooth: { flexDirection: "row", gap: space.md },
-  stones: {
+  safe: { flex: 1, backgroundColor: colors.paper },
+  top: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space.sm,
-    justifyContent: "center",
-    paddingVertical: space.md,
+    alignItems: "center",
+    gap: space.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderBottomWidth: 2,
+    borderColor: colors.ink,
+    zIndex: 1,
+    backgroundColor: colors.paper,
   },
-  stoneText: { fontFamily: fonts.latin, fontSize: 26, color: colors.ink },
+  smooth: { flexDirection: "row", gap: space.xs },
+  stickers: { flexDirection: "row", gap: space.xs, flex: 1, justifyContent: "flex-end" },
 });

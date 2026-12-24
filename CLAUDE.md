@@ -71,12 +71,13 @@ The core idea: **curriculum → concepts ← language packs**, combined at runti
 // Language-neutral
 Concept {
   id: string                 // "animal.cat", "colour.red", "greeting.hello"
+  gloss: Record<UILang, string>  // { "en-GB": "cat" }, for grown-ups and screen readers
   art: string                // asset ref
   sfx?: string               // e.g. meow
   tags: string[]
 }
 
-Unit     { id, title (UI-language key), theme, worldArt, lessons: LessonRef[], ageBands: AgeBand[] }
+Unit     { id, title (UI-language key), theme, worldArt, models: ArtRef[] (one per level), lessons: LessonRef[], ageBands: AgeBand[] }
 Lesson   { id, unitId, level, kind: "new" | "practice" | "bigFold", teaches: ConceptId[], estimatedMinutes,
            exercises?: Exercise[] }   // only for hand-written lessons; the engine mixes the rest
 Exercise { id, template: ExerciseTemplate, targets: ConceptId[], distractors?: ConceptId[], params?: {...} }
@@ -210,10 +211,13 @@ interface CharacterController {
 - Touch targets of at least 64pt. Tolerate imprecise taps.
 - Every prompt has a large replay-audio button.
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
-- A session is 5–6 exercises, then a sticker, then a world update, then the `calm` character (Mina) says goodbye.
+- A session is 5–6 exercises, then a sticker, then the `calm` character (Mina) says goodbye, then the child makes the crease on the map (that is the world update).
 - Every character that comes on screen uses `appear()`, so the unfold is the app's signature moment. The `explorer` (Tamu) unfolds on the world map to introduce a new unit.
 - Leaving a lesson takes a hold-to-exit gesture, so accidental taps don't end it.
 - No streak loss is ever shown to a child.
+- **Words on screen** (`captions`, on by default, switched in the grown-ups' area) write out what is said, so an adult can help. Nothing may depend on the child reading. A word's meaning is held back while it would give the answer away.
+- **No emoji or icon glyphs.** Every picture is our own folded-paper art: polygons in `content/art`, or `packages/ui/src/icons.tsx`.
+- **The map is one sheet of paper** (`apps/mobile/src/map`): dashed and pale ahead of the child, creased, shaded and coloured behind. Origami lines are straight, so the path never curves.
 
 ---
 
