@@ -91,7 +91,7 @@ export default function World() {
                     open ? t(`units.${unit.id}`) : `${t(`units.${unit.id}`)}, ${t("world.soon")}`
                   }
                 >
-                  {open ? "★".repeat(done) + "☆".repeat(unit.lessons.length - done) : "…"}
+                  {open ? `★ ${done}` : "…"}
                 </Text>
               </View>
               {open && (

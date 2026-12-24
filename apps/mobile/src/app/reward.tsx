@@ -108,7 +108,7 @@ const MIN_STEP_MS = 2200;
 
 const styles = StyleSheet.create({
   world: { paddingHorizontal: space.xl, paddingVertical: space.lg },
-  stars: { fontFamily: fonts.latin, fontSize: 56, color: colors.goldDark },
+  stars: { fontFamily: fonts.latin, fontSize: 34, color: colors.goldDark },
   goodbye: { alignItems: "center", gap: space.xl },
   home: { fontSize: 48, color: colors.card },
 });
