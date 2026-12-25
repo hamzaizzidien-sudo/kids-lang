@@ -1,5 +1,5 @@
 import type { CharacterController, ChatterboxController } from "@kids-lang/characters";
-import { castFor, type WordGame } from "@kids-lang/engine";
+import { castFor, stillAsked, type WordGame } from "@kids-lang/engine";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { audio, lineRef, type Effect } from "../lib/audio";
@@ -42,6 +42,8 @@ export function useWordGame(
    * starts busy, and is the one to say when the child can answer.
    */
   const busy = useRef(Boolean(beforeWord));
+  /** Goes up whenever the chatterbox starts or is stopped, so an old list isn't carried on. */
+  const saying = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
 
   const round = game.rounds[game.index];
@@ -82,9 +84,13 @@ export function useWordGame(
     // Once per game.
   }, []);
 
-  /** The word being asked for. Games never say any other, so it's always clear what to find. */
+  /** What's being asked for. Games never say any other word, so it's always clear what to find. */
   const sayWord = async () => {
-    if (round && alive.current) await chatterbox.current?.say(round.prompt.audio);
+    const mine = ++saying.current;
+    for (const id of stillAsked(game)) {
+      if (!alive.current || saying.current !== mine) return;
+      await chatterbox.current?.say(game.words[id]!.audio);
+    }
   };
 
   // Each round: the word, then help if nothing happens for a while.
@@ -93,7 +99,8 @@ export function useWordGame(
     let on = true;
     const first = setTimeout(async () => {
       await beforeWord?.(game);
-      if (!on) return;
+      // Part of the way through a list, the child is remembering the rest.
+      if (!on || (game.found.length && !game.misses)) return;
       await sayWord();
       if (on && learning && game.index === 0) setHelp(true);
     }, 350);
@@ -109,6 +116,14 @@ export function useWordGame(
     };
     // Again after a wrong picture, so the word is repeated.
   }, [playing, game]);
+
+  /** The last round is over. */
+  const celebrate = () => {
+    onFinish();
+    audio.effect("hooray");
+    void friend.current?.celebrate();
+    later(1600, () => void friend.current?.talk(lineRef(top, cheer)));
+  };
 
   return {
     game,
@@ -126,17 +141,20 @@ export function useWordGame(
     sayWord,
     /** The child has answered: no more talking over it. */
     hush: () => {
+      saying.current++;
       audio.stop();
       setHelp(false);
     },
     commit: setGame,
-    /** The last round is over. */
-    celebrate: () => {
-      onFinish();
-      audio.effect("hooray");
-      void friend.current?.celebrate();
-      later(1600, () => void friend.current?.talk(lineRef(top, cheer)));
-    },
+    celebrate,
+    /** After an answer has played out: the next word, the same one again, or the end. */
+    goOn: (ms: number, next: WordGame, alongside?: () => void) =>
+      later(ms, () => {
+        busy.current = false;
+        alongside?.();
+        setGame(next);
+        if (next.index === next.rounds.length) celebrate();
+      }),
     replay: () => {
       if (round && playing) void sayWord();
       else if (round) void nilo.current?.talk(lineRef(intro, "guide"));

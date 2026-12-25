@@ -10,6 +10,14 @@ import { Peekaboo } from "../games/Peekaboo";
 import { Planes } from "../games/Planes";
 import { Tower } from "../games/Tower";
 import { Treasure } from "../games/Treasure";
+import { Frogs } from "../games/Frogs";
+import { Pond } from "../games/Pond";
+import { Lantern } from "../games/Lantern";
+import { Garden } from "../games/Garden";
+import { Safari } from "../games/Safari";
+import { Marble } from "../games/Marble";
+import { Shop } from "../games/Shop";
+import { Band } from "../games/Band";
 import type { GameProps } from "../games/useWordGame";
 import { useActiveProfile, useApp } from "../lib/store";
 
@@ -22,6 +30,14 @@ const GAMES: Record<GameKind, ComponentType<GameProps>> = {
   dragon: Dragon,
   treasure: Treasure,
   fly: Fly,
+  frogs: Frogs,
+  pond: Pond,
+  lantern: Lantern,
+  garden: Garden,
+  safari: Safari,
+  marble: Marble,
+  shop: Shop,
+  band: Band,
 };
 /** Goes at a game before Nilo stops explaining it in full. */
 const LEARNING_GAMES = 2;

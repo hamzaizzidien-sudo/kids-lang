@@ -7,6 +7,7 @@ const easing = Object.assign(() => identity, {
   linear: identity,
   quad: identity,
   bounce: identity,
+  back: () => identity,
   in: () => identity,
   out: () => identity,
   inOut: () => identity,

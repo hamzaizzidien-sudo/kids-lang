@@ -80,6 +80,39 @@ export const enGB = {
       intro: "Let's fly! Listen, then tap to flap up to the window with that picture!",
       again: "Let's fly through the windows!",
     },
+    frogs: {
+      intro:
+        "Let's play jumping frogs! Listen, then pull back and let go, to jump to that picture!",
+      again: "Let's play jumping frogs!",
+    },
+    pond: {
+      intro: "Let's go fishing! Listen, then lower your hook to the fish with that picture!",
+      again: "Let's go fishing!",
+    },
+    lantern: {
+      intro: "It's dark in the forest! Listen, then move the lantern to find that picture!",
+      again: "Let's explore the dark forest!",
+    },
+    garden: {
+      intro: "Let's grow a garden! Listen, then press and hold the pot with that picture!",
+      again: "Let's grow a garden!",
+    },
+    safari: {
+      intro: "Let's take some photos! Listen, then press the camera when that picture walks by!",
+      again: "Let's take some photos!",
+    },
+    marble: {
+      intro: "Let's roll some marbles! Listen, tip the ramp towards that picture, then let go!",
+      again: "Let's roll some marbles!",
+    },
+    shop: {
+      intro: "Welcome to the paper shop! Listen, then fill the basket with what our friend wants!",
+      again: "Welcome to the paper shop!",
+    },
+    band: {
+      intro: "Let's play in the band! Listen, then tap the drums in the same order!",
+      again: "Let's play in the band!",
+    },
     top: "You did it!",
   },
   reward: {

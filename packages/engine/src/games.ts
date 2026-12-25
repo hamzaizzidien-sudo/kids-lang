@@ -17,6 +17,14 @@ export const GAME_KINDS = [
   "dragon",
   "treasure",
   "fly",
+  "frogs",
+  "pond",
+  "lantern",
+  "garden",
+  "safari",
+  "marble",
+  "shop",
+  "band",
 ] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 
@@ -25,6 +33,8 @@ export interface GameRound {
   /** Pictures to choose from, left to right. */
   choices: ConceptId[];
   answer: ConceptId;
+  /** Every word asked for, in order. The shop and the band ask for a short list. */
+  asks: ConceptId[];
 }
 
 export interface WordGame {
@@ -34,6 +44,8 @@ export interface WordGame {
   /** Every word in the game. */
   readonly words: Readonly<Record<ConceptId, WordView>>;
   readonly index: number;
+  /** What has been found from this round's list. */
+  readonly found: readonly ConceptId[];
   /** Wrong pictures chosen this round. */
   readonly misses: number;
 }
@@ -50,29 +62,52 @@ export interface GameOptions {
   lesson: Pick<Lesson, "level" | "kind">;
   pack: LanguagePack;
   words: readonly ConceptId[];
-  /** Words that are things people say. They are never hidden, so Peekaboo leaves them out. */
+  /** Words that are things people say. They are never hidden, so `HIDING` games leave them out. */
   sayings?: ReadonlySet<ConceptId>;
   seed?: number;
 }
 
+/** Games that hide their pictures, which a saying never is. */
+const HIDING: ReadonlySet<GameKind> = new Set(["peekaboo", "lantern"]);
+/** The order children meet them in. The hiding games come after the first topic's 7. */
+const TURNS = [
+  "boats",
+  "frogs",
+  "planes",
+  "garden",
+  "tower",
+  "pond",
+  "dragon",
+  "peekaboo",
+  "safari",
+  "marble",
+  "treasure",
+  "band",
+  "lantern",
+  "shop",
+  "fly",
+] as const satisfies readonly GameKind[];
+/** Lessons in a topic that take turns. The eighth is the Big Fold. */
+const PER_TOPIC = 7;
+
 /**
- * Which game ends a lesson, from its place in the topic. A topic has 8 lessons and there are 8
- * games, so none comes round twice in a topic. A Big Fold always ends with a long Bounce.
+ * Which game ends a lesson. They take turns through the whole course, so a topic never has one
+ * twice and most come back every other topic. A Big Fold always ends with a long Bounce.
  */
 export function gameFor(
   lesson: Pick<Lesson, "kind">,
   place: number,
   /** Whether the topic has things to hide, rather than things to say. */
   canHide: boolean,
-  /** The topic's place in the course, so that each one has its own order. */
+  /** The topic's place in the course. */
   topic = 0,
 ): GameKind {
-  if (lesson.kind === "bigFold") return "bounce";
-  // Sayings are never hidden, so Bounce opens those topics instead of Peekaboo.
-  if (!canHide) return (["bounce", ...REST] as const)[Math.max(0, place) % 7]!;
-  return (["peekaboo", ...REST] as const)[(Math.max(0, place) + topic * 3) % 7]!;
+  const turn = topic * PER_TOPIC + Math.max(0, place);
+  // Bounce is the easiest, so it's also the very first.
+  if (lesson.kind === "bigFold" || turn === 0) return "bounce";
+  const games = TURNS.filter((kind) => canHide || !HIDING.has(kind));
+  return games[turn % games.length]!;
 }
-const REST = ["boats", "planes", "tower", "dragon", "treasure", "fly"] as const;
 
 /** About a minute of play, and longer after a Big Fold. */
 const ROUNDS = 8;
@@ -111,7 +146,7 @@ export function wordsIn(v: ExerciseView): ConceptId[] {
 export function createGame(kind: GameKind, options: GameOptions): WordGame | undefined {
   const { profile, lesson, pack, words, sayings, seed = 1 } = options;
   const known = [...new Set(words)].filter(
-    (id) => pack.lexemes[id] && !(kind === "peekaboo" && sayings?.has(id)),
+    (id) => pack.lexemes[id] && !(HIDING.has(kind) && sayings?.has(id)),
   );
   if (known.length < 2) return undefined;
   const rng = createRng(seed);
@@ -125,6 +160,15 @@ export function createGame(kind: GameKind, options: GameOptions): WordGame | und
     dragon: () => bounceRounds(ROUNDS, 3),
     treasure: () => bounceRounds(SLOW_ROUNDS, 3),
     fly: () => bounceRounds(SLOW_ROUNDS, lesson.level === 1 ? 2 : 3),
+    frogs: () => bounceRounds(ROUNDS, 3),
+    pond: () => bounceRounds(ROUNDS, 3),
+    lantern: () => bounceRounds(SLOW_ROUNDS, 3),
+    garden: () => bounceRounds(ROUNDS, 3),
+    safari: () => bounceRounds(ROUNDS, 3),
+    marble: () => bounceRounds(SLOW_ROUNDS, lesson.level === 1 ? 2 : 3),
+    // One thing is always left on the shelf, so the last can't be found by elimination.
+    shop: () => lists(1),
+    band: () => lists(0),
   }[kind]();
 
   /** Pictures to go beside the answer: never sound-alikes while there are other words. */
@@ -186,8 +230,21 @@ export function createGame(kind: GameKind, options: GameOptions): WordGame | und
     return made;
   }
 
+  /** One word to begin with, then a short list to remember. */
+  function lists(spare: number): GameRound[] {
+    return bounceRounds(SLOW_ROUNDS, 3).map((r, i) => {
+      const longest = i === 0 ? 1 : lesson.level === 1 || i < 3 ? 2 : 3;
+      const others = shuffle(
+        r.choices.filter((id) => id !== r.answer),
+        rng,
+      );
+      const most = Math.min(longest, r.choices.length - spare);
+      return { ...r, asks: [r.answer, ...others].slice(0, most) };
+    });
+  }
+
   function round(answer: ConceptId, choices: ConceptId[]): GameRound {
-    return { prompt: wordView(answer, pack, profile), choices, answer };
+    return { prompt: wordView(answer, pack, profile), choices, answer, asks: [answer] };
   }
 
   const used = [...new Set(rounds.flatMap((r) => r.choices))];
@@ -197,19 +254,29 @@ export function createGame(kind: GameKind, options: GameOptions): WordGame | und
     rounds,
     words: Object.fromEntries(used.map((id) => [id, wordView(id, pack, profile)])),
     index: 0,
+    found: [],
     misses: 0,
   };
 }
 
+/** The words still being asked for this round, in order. */
+export const stillAsked = (game: WordGame): ConceptId[] =>
+  game.rounds[game.index]?.asks.filter((id) => !game.found.includes(id)) ?? [];
+
 /** The child picks a picture. The wrong one costs nothing, and the round goes on. */
 export function playRound(game: WordGame, choice: ConceptId): RoundResult {
-  const round = game.rounds[game.index];
-  if (!round || choice !== round.answer) {
-    return { correct: false, perfect: false, next: { ...game, misses: game.misses + 1 } };
+  const left = stillAsked(game);
+  // A tune has an order. Shopping doesn't.
+  const correct = game.kind === "shop" ? left.includes(choice) : choice === left[0];
+  if (!correct) {
+    return { correct, perfect: false, next: { ...game, misses: game.misses + 1 } };
   }
   return {
-    correct: true,
+    correct,
     perfect: game.misses === 0,
-    next: { ...game, index: game.index + 1, misses: 0 },
+    next:
+      left.length > 1
+        ? { ...game, found: [...game.found, choice], misses: 0 }
+        : { ...game, index: game.index + 1, found: [], misses: 0 },
   };
 }

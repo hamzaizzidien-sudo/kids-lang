@@ -43,6 +43,26 @@ export function Word({
   );
 }
 
+/** One line of a short list: the word, then what it means or how to say it. */
+export function ListedWord({
+  word,
+  direction,
+  lang,
+  meaning,
+}: Pick<ComponentProps<typeof Word>, "word" | "direction" | "lang" | "meaning">) {
+  if (!word.text) return null;
+  return (
+    <View style={styles.listed}>
+      <TargetText direction={direction} lang={lang} size={18}>
+        {word.text}
+      </TargetText>
+      <Text style={styles.help} numberOfLines={1}>
+        {meaning ? meaningOf(word.conceptId) : word.transliteration}
+      </Text>
+    </View>
+  );
+}
+
 /** As big as the space allows, so a long word never runs under what's beside it. */
 export function FittedWord({
   word,
@@ -67,6 +87,7 @@ export function FittedWord({
 }
 
 const styles = StyleSheet.create({
+  listed: { flexDirection: "row", alignItems: "center", gap: 8 },
   fitted: { flex: 1 },
   word: { alignItems: "center" },
   help: { fontFamily: fonts.latinRegular, fontSize: 16, color: colors.inkSoft },

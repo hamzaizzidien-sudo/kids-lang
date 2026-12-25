@@ -16,6 +16,14 @@ const NAMES: Record<GameKind, string> = {
   dragon: "Dragon parade",
   treasure: "Treasure map",
   fly: "Fly through",
+  frogs: "Jumping frogs",
+  pond: "Fishing pond",
+  lantern: "Night light",
+  garden: "Paper garden",
+  safari: "Photo safari",
+  marble: "Marble run",
+  shop: "Paper shop",
+  band: "Paper band",
 };
 const ENOUGH = 5;
 

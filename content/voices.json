@@ -120,6 +120,36 @@
       "prompt": "Four quick light tiptoe footsteps on paper, playful, close up, dry, no music",
       "seconds": 0.9,
       "peak": -9
+    },
+    "water": {
+      "prompt": "Gentle trickle of water from a small watering can on to soil, close up, calm, no music",
+      "seconds": 1.2,
+      "peak": -10
+    },
+    "camera": {
+      "prompt": "One friendly toy camera shutter click, crisp, close up, dry, no music",
+      "seconds": 0.5,
+      "peak": -6
+    },
+    "roll": {
+      "prompt": "One glass marble rolling down a short wooden ramp and dropping into a paper cup, playful, close up, dry, no music",
+      "seconds": 1.4,
+      "peak": -8
+    },
+    "drumLow": {
+      "prompt": "One single hit on a big deep toy drum, warm low boom, short, dry, no music",
+      "seconds": 0.5,
+      "peak": -5
+    },
+    "drumMid": {
+      "prompt": "One single hit on a bongo drum, medium pitch, short, bright, dry, no music",
+      "seconds": 0.5,
+      "peak": -5
+    },
+    "drumHigh": {
+      "prompt": "One single tap on a small high pitched toy tambourine drum, short, cheerful, dry, no music",
+      "seconds": 0.5,
+      "peak": -5
     }
   },
   "sounds": {

@@ -10,6 +10,7 @@ import {
   gameFor,
   gameWords,
   playRound,
+  stillAsked,
   wordsIn,
   type GameKind,
   type WordGame,
@@ -103,10 +104,10 @@ describe("Bounce", () => {
   });
 });
 
-describe("Peekaboo", () => {
-  it("has 6 rounds behind up to 3 flaps, and never hides a saying", () => {
+describe("Peekaboo and Night light", () => {
+  it.each(["peekaboo", "lantern"] as const)("%s has 6 rounds, and never hides a saying", (kind) => {
     const words = [...animals, "greeting.hello", "greeting.no"];
-    const game = createGame("peekaboo", {
+    const game = createGame(kind, {
       profile,
       lesson: { level: 1, kind: "new" },
       pack: es,
@@ -170,21 +171,79 @@ describe("Paper planes", () => {
   });
 });
 
-describe("which game", () => {
-  const topic = [...Array(7).fill("new"), "bigFold"] as Array<Lesson["kind"]>;
-  it("is a different one for all 8 lessons of a topic with things to hide", () => {
-    const orders = [1, 2, 3].map((n) => topic.map((kind, i) => gameFor({ kind }, i, true, n)));
-    for (const games of orders) {
-      expect(new Set(games)).toEqual(new Set(GAME_KINDS));
-      expect(games[7]).toBe("bounce");
+describe("the shop and the band", () => {
+  const [shop, band] = (["shop", "band"] as const).map((k) => make({}, animals, 3, k)) as [
+    WordGame,
+    WordGame,
+  ];
+  const second = (game: WordGame) => playRound(game, game.rounds[0]!.answer).next;
+
+  it("start with one word, then ask for two", () => {
+    for (const { rounds } of [shop, band]) {
+      expect(rounds.map((r) => r.asks.length)).toEqual([1, 2, 2, 2, 2, 2]);
+      for (const r of rounds) {
+        expect(new Set(r.asks).size).toBe(r.asks.length);
+        expect(r.asks[0]).toBe(r.answer);
+        for (const id of r.asks) expect(r.choices).toContain(id);
+      }
     }
-    expect(new Set(orders.map((o) => o.join())).size).toBe(3);
   });
 
-  it("never hides sayings, or repeats two lessons running", () => {
-    const games = topic.map((kind, place) => gameFor({ kind }, place, false));
-    games.forEach((g, i) => i && expect(g).not.toBe(games[i - 1]));
-    expect(games).not.toContain("peekaboo");
-    expect(new Set(games).size).toBe(7);
+  it("always leave something on the shelf, even with only 2 words", () => {
+    for (const words of [animals, animals.slice(0, 2)]) {
+      for (const r of make({ level: 3 }, words, 1, "shop").rounds) {
+        expect(r.asks.length).toBeLessThan(r.choices.length);
+      }
+    }
+    expect(make({ level: 3 }, animals, 1, "band").rounds.at(-1)!.asks).toHaveLength(3);
+  });
+
+  it("take shopping in any order, but a tune only in the right one", () => {
+    const bought = playRound(second(shop), shop.rounds[1]!.asks[1]!);
+    expect(bought).toMatchObject({ correct: true, next: { index: 1 } });
+    expect(stillAsked(bought.next)).toEqual([shop.rounds[1]!.asks[0]]);
+    // The same thing isn't wanted twice.
+    expect(playRound(bought.next, shop.rounds[1]!.asks[1]!).correct).toBe(false);
+    expect(playRound(bought.next, shop.rounds[1]!.asks[0]!).next.index).toBe(2);
+
+    const [one, two] = band.rounds[1]!.asks as [string, string];
+    expect(playRound(second(band), two).correct).toBe(false);
+    const started = playRound(second(band), one).next;
+    // A slip keeps what's already been played.
+    expect(stillAsked(playRound(started, one).next)).toEqual([two]);
+    expect(playRound(started, two).next).toMatchObject({ index: 2, found: [] });
+  });
+});
+
+describe("which game", () => {
+  const topic = [...Array(7).fill("new"), "bigFold"] as Array<Lesson["kind"]>;
+  // The first topic is things to say.
+  const topics = [...Array(6).keys()].map((n) =>
+    topic.map((kind, place) => gameFor({ kind }, place, n > 0, n)),
+  );
+
+  it("opens the course and ends every Big Fold with Bounce", () => {
+    expect(topics[0]![0]).toBe("bounce");
+    expect(topics.every((games) => games[7] === "bounce")).toBe(true);
+  });
+
+  it("is never the same twice in a topic, or two lessons running", () => {
+    for (const games of topics) {
+      expect(new Set(games.slice(0, 7)).size).toBe(7);
+    }
+    topics.flat().forEach((g, i, all) => i && expect(g).not.toBe(all[i - 1]));
+  });
+
+  it("gets round to every game in 3 topics", () => {
+    const met = new Set(topics.slice(0, 3).flat());
+    expect([...GAME_KINDS].filter((kind) => !met.has(kind))).toEqual([]);
+  });
+
+  it("never hides sayings", () => {
+    for (let n = 0; n < 6; n++) {
+      const games = topic.map((kind, place) => gameFor({ kind }, place, false, n));
+      expect(games).not.toContain("peekaboo");
+      expect(games).not.toContain("lantern");
+    }
   });
 });
