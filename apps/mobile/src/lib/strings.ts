@@ -43,6 +43,11 @@ export const enGB = {
     oops: "Oops! Try again!",
     exit: "Hold to leave",
   },
+  bounce: {
+    intro: "Let's play Bounce! Tap the picture that matches the word, and fly up, up, up!",
+    again: "Let's play Bounce!",
+    top: "You did it!",
+  },
   reward: {
     sticker: "You earned a sticker!",
     goodbye: "Bye bye! See you soon!",

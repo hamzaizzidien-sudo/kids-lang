@@ -36,6 +36,9 @@ export const SMOOTH_FOLD = Lesson.parse({
   estimatedMinutes: 5,
 });
 
+/** A lesson on the path, or the revision one that isn't. */
+export const findLesson = (id: string) => (id === SMOOTH_FOLD.id ? SMOOTH_FOLD : lessons.get(id));
+
 /** Words that are things people say, such as "thank you". */
 export const sayings: ReadonlySet<ConceptId> = new Set(
   [...concepts.values()].filter((c) => c.kind === "saying").map((c) => c.id),

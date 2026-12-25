@@ -51,14 +51,14 @@ export const hideAndSeek: TemplateFn = (exercise, pack, profile, rng): HideAndSe
 export const meet: TemplateFn = (exercise, pack, profile): MeetView => ({
   ...base(exercise, pack),
   template: "meet",
-  prompt: word(exercise.targets[0]!, exercise, pack, profile),
+  prompt: wordView(exercise.targets[0]!, pack, profile),
 });
 
 export const whoSaidIt: TemplateFn = (exercise, pack, profile, rng): WhoSaidItView => {
   const picture = exercise.targets[0]!;
   const decoy = exercise.distractors?.[0];
   if (!decoy) throw new EngineError(`"${exercise.id}" needs a second word`);
-  const words = shuffle([picture, decoy], rng).map((id) => word(id, exercise, pack, profile));
+  const words = shuffle([picture, decoy], rng).map((id) => wordView(id, pack, profile));
   const sides: Side[] = ["left", "right"];
   return {
     ...base(exercise, pack),
@@ -75,7 +75,7 @@ export const whatsMissing: TemplateFn = (exercise, pack, profile, rng): WhatsMis
     ...base(exercise, pack),
     template: "whatsMissing",
     pictures: choices,
-    words: shuffle(choices, rng).map((id) => word(id, exercise, pack, profile)),
+    words: shuffle(choices, rng).map((id) => wordView(id, pack, profile)),
     answer,
   };
 };
@@ -85,7 +85,7 @@ export const paperPairs: TemplateFn = (exercise, pack, profile, rng): PaperPairs
   template: "paperPairs",
   cards: shuffle(
     exercise.targets.flatMap((id): PairCard[] => {
-      const spoken = word(id, exercise, pack, profile);
+      const spoken = wordView(id, pack, profile);
       return [
         { key: `sound-${id}`, kind: "sound", word: spoken },
         { key: `picture-${id}`, kind: "picture", word: spoken },
@@ -100,7 +100,7 @@ export const dragMatch: TemplateFn = (exercise, pack, profile, rng): DragMatchVi
   return {
     ...base(exercise, pack),
     template: "dragMatch",
-    words: shuffle(targets, rng).map((id) => word(id, exercise, pack, profile)),
+    words: shuffle(targets, rng).map((id) => wordView(id, pack, profile)),
     pictures: shuffle(targets, rng),
   };
 };
@@ -108,7 +108,7 @@ export const dragMatch: TemplateFn = (exercise, pack, profile, rng): DragMatchVi
 export const sayIt: TemplateFn = (exercise, pack, profile): SayItView => ({
   ...base(exercise, pack),
   template: "sayIt",
-  prompt: word(exercise.targets[0]!, exercise, pack, profile),
+  prompt: wordView(exercise.targets[0]!, pack, profile),
 });
 
 /** Templates the engine can run today. Others are skipped until built. */
@@ -128,7 +128,7 @@ function hearAndChoose(exercise: Exercise, pack: LanguagePack, profile: AgeBandP
   const answer = exercise.targets[0]!;
   const distractors = (exercise.distractors ?? []).filter((d) => d !== answer);
   return {
-    prompt: word(answer, exercise, pack, profile),
+    prompt: wordView(answer, pack, profile),
     choices: shuffle([answer, ...distractors.slice(0, profile.maxChoices - 1)], rng),
     answer,
   };
@@ -143,9 +143,9 @@ function base(exercise: Exercise, pack: LanguagePack) {
   };
 }
 
-function word(
+/** A word ready to show and play. Text comes along only where the age band shows it. */
+export function wordView(
   conceptId: ConceptId,
-  exercise: Exercise,
   pack: LanguagePack,
   profile: AgeBandProfile,
 ): WordView {
