@@ -1,6 +1,7 @@
 {
   "id": "clothes",
-  "order": 7,
+  "order": 6,
+  "why": "An everyday routine, like food, with a bigger set of new words.",
   "title": "unit.clothes.title",
   "theme": "clothes",
   "worldArt": "art/placeholder_world.clothes.svg",

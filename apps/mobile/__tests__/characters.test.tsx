@@ -29,4 +29,17 @@ describe("PaperCharacter", () => {
     });
     expect(screen.getByLabelText("Kiko, oops")).toBeTruthy();
   });
+
+  it("never leaves the lesson waiting when a character goes off screen mid-hop", async () => {
+    const ref = createRef<CharacterController>();
+    const { unmount } = await render(
+      <PaperCharacter ref={ref} character="guide" mood="wave" appearOnMount={false} />,
+    );
+    let hop: Promise<void> | undefined;
+    await act(async () => {
+      hop = ref.current!.celebrate();
+    });
+    await unmount();
+    await expect(hop).resolves.toBeUndefined();
+  });
 });

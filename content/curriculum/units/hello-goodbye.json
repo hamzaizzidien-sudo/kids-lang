@@ -1,9 +1,36 @@
 {
   "id": "hello-goodbye",
   "order": 0,
+  "why": "Hi and bye are among the commonest first words, and a child can use them the same day.",
   "title": "unit.hello-goodbye.title",
   "theme": "hello-goodbye",
   "worldArt": "art/placeholder_world.hello-goodbye.svg",
-  "lessons": [],
-  "ageBands": ["3-5"]
+  "lessons": [
+    {
+      "id": "hello-1-1"
+    },
+    {
+      "id": "hello-1-2"
+    },
+    {
+      "id": "hello-1-3"
+    },
+    {
+      "id": "hello-1-4"
+    },
+    {
+      "id": "hello-1-5"
+    },
+    {
+      "id": "hello-1-6"
+    },
+    {
+      "id": "hello-1-7"
+    },
+    {
+      "id": "hello-1-8"
+    }
+  ],
+  "ageBands": ["3-5"],
+  "models": ["art/placeholder_model.boat.svg"]
 }

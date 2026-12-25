@@ -72,15 +72,16 @@ The core idea: **curriculum → concepts ← language packs**, combined at runti
 Concept {
   id: string                 // "animal.cat", "colour.red", "greeting.hello"
   gloss: Record<UILang, string>  // { "en-GB": "cat" }, for grown-ups and screen readers
+  kind?: "thing" | "saying"       // a saying ("thank you") is never hidden or shown as a shadow
   art: string                // asset ref
   sfx?: string               // e.g. meow
   tags: string[]
 }
 
-Unit     { id, title (UI-language key), theme, worldArt, models: ArtRef[] (one per level), lessons: LessonRef[], ageBands: AgeBand[] }
+Unit     { id, order, why (its place in the course), title (UI-language key), theme, worldArt, models: ArtRef[] (one per level), lessons: LessonRef[], ageBands: AgeBand[] }
 Lesson   { id, unitId, level, kind: "new" | "practice" | "bigFold", teaches: ConceptId[], estimatedMinutes,
            exercises?: Exercise[] }   // only for hand-written lessons; the engine mixes the rest
-Exercise { id, template: ExerciseTemplate, targets: ConceptId[], distractors?: ConceptId[], params?: {...} }
+Exercise { id, template: ExerciseTemplate, targets: ConceptId[], distractors?: ConceptId[], host?: CharacterId, params?: {...} }
 
 // Per language
 LanguagePack {
@@ -95,7 +96,7 @@ Lexeme {
   text: string
   transliteration?: string                    // required for ar
   article?: string; gender?: "m" | "f" | "n"
-  audio: Record<CharacterId, string>          // the word spoken by each character
+  audio: { chatterbox: string }               // the word; see "Who says what" in section 6
   visemes?: Record<CharacterId, string>       // lip-sync timing file
   review: { status: "draft" | "reviewed" | "approved"; reviewer?: string }
 }
@@ -115,7 +116,9 @@ AgeBandProfile {
 ### Validation (`pnpm validate-content`, runs in CI)
 Fail the build if any of these is true:
 - A lesson references a concept with no lexeme in any shipped language pack.
-- A lexeme is missing audio for a character that speaks it in a lesson.
+- A lexeme is missing chatterbox audio.
+- An animal character voices the name of a different animal.
+- Two words taught in the same lesson sound alike in any shipped language.
 - A shipped lexeme isn't `approved`. In dev, allow `draft` behind a flag.
 - An Arabic lexeme has no transliteration.
 - An exercise uses a template not allowed by its unit's age bands.
@@ -131,6 +134,11 @@ Fail the build if any of these is true:
 - **Revision placement:** due words appear at random points, weighted to the most overdue: 1 of 5 activities in a new lesson (2 with a backlog), 3 of 5 in practice, all 5 in a Big Fold.
 - Seedable randomness, so tests are deterministic.
 - Each template is a pure function: `(exercise, pack, profile) → ExerciseViewModel`.
+
+- **Sound-alikes** (`soundsAlike`, e.g. "gato" and "pato") are kept off the same screen while other words are available.
+
+### Course order
+Topics follow how children pick up words, not a random list: hello & goodbye, family, animals, food & fruit, body, toys, clothes, numbers, colours, feelings. Each unit's `why` gives the reason. The map is one path in that order, and one lesson is open at a time. Grown-ups can open them all in their area (`openAll`).
 
 ### Launch templates (3–5)
 `listenTap`, `whoSaidIt`, `dragMatch`, `sayIt`, `popBubbles`, `singAlong`, `storyMoment`.
@@ -151,6 +159,13 @@ The cast is final: five **folded-paper** animal narrators, faceted like origami.
 | `explorer` | Tamu | monkey | The Explorer | World map, introducing each new unit and its words |
 
 `CharacterId` maps to the art's `kind` as follows: guide→otter, cheerleader→rabbit, silly→frog, calm→turtle, explorer→monkey. Keep the mapping in one place.
+
+### Who says what
+
+All five characters are animals, so an otter must never appear to call itself a cat.
+- **Characters speak the child's language** (instructions and praise). **The chatterbox**, a folded-paper fortune teller (`Chatterbox`), says every word in the new language. It is not an animal and not a sixth character.
+- `castFor` swaps a character out when their own animal is on the screen as a word (Zuzu for "rabbit", Kiko for "frog").
+- Only a character's own animal may ever be recorded in their voice.
 
 ### Moods
 
@@ -213,6 +228,7 @@ interface CharacterController {
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
 - A session is 5–6 exercises, then a sticker, then the `calm` character (Mina) says goodbye, then the child makes the crease on the map (that is the world update).
 - Every character that comes on screen uses `appear()`, so the unfold is the app's signature moment. The `explorer` (Tamu) unfolds on the world map to introduce a new unit.
+- **Moving on is the child's choice.** `NextBar`, the same big green button, sits at the foot of every screen that can be left: new words, answered activities, sticker, goodbye, crease and map. Green (`colors.go`) button means "next" and nothing else. Screens never move on by themselves.
 - Leaving a lesson takes a hold-to-exit gesture, so accidental taps don't end it.
 - No streak loss is ever shown to a child.
 - **Words on screen** (`captions`, on by default, switched in the grown-ups' area) write out what is said, so an adult can help. Nothing may depend on the child reading. A word's meaning is held back while it would give the answer away.
@@ -229,7 +245,7 @@ interface CharacterController {
 - [ ] Seed content: unit **Animals**, with 8 concepts (cat, dog, fish, bird, rabbit, cow, duck, horse) and lexemes in es, fr, ar (MSA, with transliteration) and tr.
   - Mark all lexemes `draft`. Native speakers will review them later.
   - Placeholder TTS audio is fine in dev; label it as placeholder.
-- [ ] Add the 10 launch units as stubs: hello & goodbye, colours, numbers 1–10, animals, family, food & fruit, body, clothes, toys, feelings.
+- [ ] Add the 10 launch units as stubs: hello & goodbye, family, animals, food & fruit, body, toys, clothes, numbers 1–10, colours, feelings. (Level 1 of the first three is built.)
 
 ### Phase 2 (start once Phase 0 is green): Playable prototype
 - [ ] `engine`: session runner, the `listenTap`, `dragMatch` and `sayIt` templates, and spaced repetition. All unit-tested.

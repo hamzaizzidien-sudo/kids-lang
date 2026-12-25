@@ -1,0 +1,8 @@
+{
+  "id": "hello-1-7",
+  "unitId": "hello-goodbye",
+  "level": 1,
+  "kind": "new",
+  "teaches": ["greeting.friend", "greeting.good-night"],
+  "estimatedMinutes": 5
+}

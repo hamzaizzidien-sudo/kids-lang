@@ -1,13 +1,15 @@
 import {
-  MIXER_SPEAKERS,
+  SPECIES,
+  WORD_VOICE,
   type AgeBandProfile,
-  type CharacterId,
   type Concept,
   type ContentManifest,
   type LanguagePack,
   type Lesson,
   type Unit,
+  type WordVoice,
 } from "./schemas";
+import { soundsAlike } from "./sounds";
 
 export interface ContentBundle {
   manifest: ContentManifest;
@@ -32,7 +34,9 @@ export type IssueRule =
   | "not-approved"
   | "missing-transliteration"
   | "template-not-allowed"
-  | "too-many-choices";
+  | "too-many-choices"
+  | "voice-clash"
+  | "sound-alikes";
 
 export interface Issue {
   severity: "error" | "warning";
@@ -94,12 +98,7 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
     }
   }
 
-  const checkWord = (
-    conceptId: string,
-    speakers: readonly CharacterId[],
-    inPacks: LanguagePack[],
-    at: string,
-  ) => {
+  const checkWord = (conceptId: string, inPacks: LanguagePack[], at: string) => {
     if (!concepts.has(conceptId)) {
       error("unknown-concept", `${at}: unknown concept "${conceptId}"`);
       return;
@@ -115,18 +114,16 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
         );
         continue;
       }
-      // Rule: each speaking character needs audio for the word.
-      for (const speaker of speakers) {
-        const ref = lexeme.audio[speaker];
-        if (!ref) {
-          error(
-            "missing-audio",
-            `${at}: "${pack.lang}" lexeme "${conceptId}" has no audio for "${speaker}"`,
-            packFile(pack),
-          );
-        } else if (options.assetExists && !options.assetExists(ref)) {
-          error("missing-asset", `${at}: audio file "${ref}" does not exist`, packFile(pack));
-        }
+      // Rule: the chatterbox needs audio for every word.
+      const ref = lexeme.audio[WORD_VOICE];
+      if (!ref) {
+        error(
+          "missing-audio",
+          `${at}: "${pack.lang}" lexeme "${conceptId}" has no audio for the ${WORD_VOICE}`,
+          packFile(pack),
+        );
+      } else if (options.assetExists && !options.assetExists(ref)) {
+        error("missing-asset", `${at}: audio file "${ref}" does not exist`, packFile(pack));
       }
     }
   };
@@ -162,12 +159,24 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
         );
       }
 
-      for (const conceptId of new Set(choiceIds)) checkWord(conceptId, ex.speakers, inPacks, at);
+      for (const conceptId of new Set(choiceIds)) checkWord(conceptId, inPacks, at);
     }
 
     for (const conceptId of lesson.teaches) {
-      checkWord(conceptId, MIXER_SPEAKERS, inPacks, `${where}, taught word`);
+      checkWord(conceptId, inPacks, `${where}, taught word`);
     }
+
+    // Rule: words met together must not sound alike, or children mix them up.
+    lesson.teaches.forEach((a, i) => {
+      for (const b of lesson.teaches.slice(i + 1)) {
+        for (const pack of inPacks) {
+          const [x, y] = [pack.lexemes[a]?.text, pack.lexemes[b]?.text];
+          if (x && y && soundsAlike(x, y)) {
+            error("sound-alikes", `${where}: "${x}" and "${y}" sound alike`, packFile(pack));
+          }
+        }
+      }
+    });
   };
 
   for (const lesson of lessons.values()) checkLesson(lesson, shipped, `Lesson "${lesson.id}"`);
@@ -184,6 +193,17 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
           `"${pack.lang}" has a lexeme for unknown concept "${conceptId}"`,
           packFile(pack),
         );
+      }
+      // Rule: an animal character never says the name of a different animal.
+      if (concepts.get(conceptId)?.tags.includes("animal")) {
+        for (const voice of Object.keys(lexeme.audio) as WordVoice[]) {
+          if (voice === WORD_VOICE || conceptId.endsWith(`.${SPECIES[voice]}`)) continue;
+          error(
+            "voice-clash",
+            `"${pack.lang}" lexeme "${conceptId}" is voiced by ${voice}, who is a ${SPECIES[voice]}`,
+            packFile(pack),
+          );
+        }
       }
       if (LANGS_REQUIRING_TRANSLITERATION.has(pack.lang) && !lexeme.transliteration) {
         error(

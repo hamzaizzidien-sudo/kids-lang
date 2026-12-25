@@ -1,5 +1,6 @@
 import { PaperCharacter, type CharacterController } from "@kids-lang/characters";
-import { BigButton, MapIcon, SpeechBubble, SpokenLine, colors, space } from "@kids-lang/ui";
+import { castFor } from "@kids-lang/engine";
+import { NextBar, SpeechBubble, SpokenLine, colors, space } from "@kids-lang/ui";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,29 +24,24 @@ export default function Reward() {
   const zuzu = useRef<CharacterController>(null);
   const mina = useRef<CharacterController>(null);
 
+  // Zuzu the rabbit steps aside if the sticker is a rabbit.
+  const cheer = castFor(["cheerleader", "explorer"], sticker ? [sticker] : []);
+
   useEffect(() => {
-    let alive = true;
-    const run = async () => {
-      await wait(900);
-      if (sticker) {
-        await Promise.all([
-          zuzu.current?.celebrate(),
-          zuzu.current?.talk(ttsRef(t("reward.sticker"), "en-GB", "cheerleader")),
-        ]);
-        await wait(MIN_STEP_MS);
-        if (!alive) return;
-        setSaidBye(true);
-        await wait(1300);
-      }
-      await mina.current?.talk(ttsRef(t("reward.goodbye"), "en-GB", "calm"));
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-    // Plays once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const [who, line, voice] = saidBye
+      ? ([mina, t("reward.goodbye"), "calm"] as const)
+      : ([zuzu, t("reward.sticker"), cheer] as const);
+    const timer = setTimeout(() => {
+      if (!saidBye) void who.current?.celebrate();
+      void who.current?.talk(ttsRef(line, "en-GB", voice));
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [saidBye, cheer, t]);
+
+  const next = () =>
+    saidBye
+      ? router.dismissTo({ pathname: "/world", params: crease ? { crease } : {} })
+      : setSaidBye(true);
 
   const caption = (line: string) =>
     captions && (
@@ -55,40 +51,33 @@ export default function Reward() {
     );
 
   return (
-    <Screen center>
-      {!saidBye && sticker ? (
-        <>
-          {caption(t("reward.sticker"))}
-          <PaperCharacter ref={zuzu} character="cheerleader" mood="celebrating" size={170} />
-          <Animated.View entering={ZoomIn.springify()}>
-            <ConceptPicture conceptId={sticker} size={160} color={colors.gold} />
-          </Animated.View>
-        </>
-      ) : (
-        <View style={styles.goodbye}>
-          {caption(t("reward.goodbye"))}
-          <PaperCharacter ref={mina} character="calm" mood="wave" size={190} />
-          <BigButton
-            onPress={() =>
-              router.dismissTo({ pathname: "/world", params: crease ? { crease } : {} })
-            }
-            label={t("reward.home")}
-            size={96}
-            color={colors.teal}
-            testID="reward-home"
-          >
-            <MapIcon size={52} color={colors.card} />
-          </BigButton>
-        </View>
-      )}
+    <Screen>
+      <View style={styles.middle}>
+        {!saidBye && sticker ? (
+          <>
+            {caption(t("reward.sticker"))}
+            <PaperCharacter ref={zuzu} character={cheer} mood="celebrating" size={170} />
+            <Animated.View entering={ZoomIn.springify()}>
+              <ConceptPicture conceptId={sticker} size={170} color={colors.gold} />
+            </Animated.View>
+          </>
+        ) : (
+          <>
+            {caption(t("reward.goodbye"))}
+            <PaperCharacter ref={mina} character="calm" mood="wave" size={210} />
+          </>
+        )}
+      </View>
+      <NextBar
+        onPress={next}
+        label={t(saidBye ? "reward.home" : "reward.next")}
+        showLabel={captions}
+        testID={saidBye ? "reward-home" : "reward-next"}
+      />
     </Screen>
   );
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-// The sticker stays on screen at least this long, even if speech is quick or unavailable.
-const MIN_STEP_MS = 2200;
-
 const styles = StyleSheet.create({
-  goodbye: { alignItems: "center", gap: space.lg },
+  middle: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.lg },
 });

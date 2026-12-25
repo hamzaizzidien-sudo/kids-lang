@@ -1,0 +1,9 @@
+{
+  "id": "greeting.hello",
+  "gloss": {
+    "en-GB": "hello"
+  },
+  "kind": "saying",
+  "art": "art/placeholder_greeting.hello.svg",
+  "tags": ["greeting"]
+}

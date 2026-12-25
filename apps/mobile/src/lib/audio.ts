@@ -20,6 +20,7 @@ const PITCH: Record<string, number> = {
   silly: 1.45,
   calm: 0.85,
   explorer: 1.1,
+  chatterbox: 1.05,
 };
 
 /** An audio ref that speaks text with on-device TTS (instructions, until recorded). */

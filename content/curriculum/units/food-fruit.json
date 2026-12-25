@@ -1,6 +1,7 @@
 {
   "id": "food-fruit",
-  "order": 5,
+  "order": 3,
+  "why": "Heard several times a day, so it gets practised outside the app.",
   "title": "unit.food-fruit.title",
   "theme": "food-fruit",
   "worldArt": "art/placeholder_world.food-fruit.svg",

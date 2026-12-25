@@ -1,0 +1,8 @@
+{
+  "id": "family-1-5",
+  "unitId": "family",
+  "level": 1,
+  "kind": "new",
+  "teaches": ["family.brother", "family.grandma"],
+  "estimatedMinutes": 5
+}

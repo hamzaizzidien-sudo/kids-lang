@@ -11,6 +11,24 @@ const Slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "expected a kebab-case
 export const CharacterId = z.enum(["guide", "cheerleader", "silly", "calm", "explorer"]);
 export type CharacterId = z.infer<typeof CharacterId>;
 
+/** Every character is an animal, which matters when the lesson is about animals. */
+export const SPECIES: Record<CharacterId, string> = {
+  guide: "otter",
+  cheerleader: "rabbit",
+  silly: "frog",
+  calm: "turtle",
+  explorer: "monkey",
+};
+
+/**
+ * Who can voice a target-language word. The chatterbox (a folded-paper fortune teller) says them
+ * all, so an otter never calls itself a cat, and children learn that the chatterbox means "new
+ * language". Characters speak the child's own language.
+ */
+export const WordVoice = z.enum(["chatterbox", ...CharacterId.options]);
+export type WordVoice = z.infer<typeof WordVoice>;
+export const WORD_VOICE = "chatterbox" satisfies WordVoice;
+
 export const ExerciseTemplate = z.enum([
   "listenTap",
   "whoSaidIt",
@@ -53,6 +71,8 @@ export const Concept = z.strictObject({
   id: ConceptId,
   /** The word in each UI language, for grown-ups and screen readers: { "en-GB": "cat" }. */
   gloss: z.record(z.string(), z.string().min(1)),
+  /** A thing can be found, hide or cast a shadow. A saying ("thank you") is something people say. */
+  kind: z.enum(["thing", "saying"]).default("thing"),
   art: AssetRef,
   sfx: AssetRef.optional(),
   tags: z.array(z.string().min(1)),
@@ -64,8 +84,8 @@ export const Exercise = z.strictObject({
   template: ExerciseTemplate,
   targets: z.array(ConceptId).min(1),
   distractors: z.array(ConceptId).optional(),
-  /** Characters who speak the target words. Defaults to the guide. */
-  speakers: z.array(CharacterId).min(1).default(["guide"]),
+  /** The character who gives the instruction. Words themselves are said by the chatterbox. */
+  host: CharacterId.default("guide"),
   params: z.record(z.string(), z.unknown()).optional(),
 });
 export type Exercise = z.infer<typeof Exercise>;
@@ -77,9 +97,6 @@ export type ExerciseInput = z.input<typeof Exercise>;
  */
 export const LessonKind = z.enum(["new", "practice", "bigFold"]);
 export type LessonKind = z.infer<typeof LessonKind>;
-
-/** Characters the lesson mixer gives lines to: every taught word needs audio from both. */
-export const MIXER_SPEAKERS = ["guide", "cheerleader"] as const satisfies readonly CharacterId[];
 
 export const Lesson = z
   .strictObject({
@@ -105,6 +122,8 @@ export type LessonRef = z.infer<typeof LessonRef>;
 export const Unit = z.strictObject({
   id: Slug,
   order: z.number().int().nonnegative(),
+  /** Why the topic comes at this point in the course. */
+  why: z.string().min(1),
   /** UI-language i18n key, not display text. */
   title: z.string().regex(/^[a-z0-9.-]+$/i, "expected an i18n key"),
   theme: z.string().min(1),
@@ -144,8 +163,8 @@ export const Lexeme = z.strictObject({
   transliteration: z.string().min(1).optional(),
   article: z.string().min(1).optional(),
   gender: z.enum(["m", "f", "n"]).optional(),
-  audio: z.partialRecord(CharacterId, AssetRef),
-  visemes: z.partialRecord(CharacterId, AssetRef).optional(),
+  audio: z.partialRecord(WordVoice, AssetRef),
+  visemes: z.partialRecord(WordVoice, AssetRef).optional(),
   review: z.strictObject({
     status: ReviewStatus,
     reviewer: z.string().min(1).optional(),

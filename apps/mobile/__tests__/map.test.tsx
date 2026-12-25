@@ -52,12 +52,17 @@ describe("map geometry", () => {
 });
 
 describe("topics on the map", () => {
-  const show = (completed: string[], pending?: { lesson: number; onCreased: () => void }) =>
+  const show = (
+    completed: string[],
+    current?: string,
+    pending?: { lesson: number; onCreased: () => void },
+  ) =>
     render(
       <OpenTopic
         unit={animals}
         width={390}
         completed={completed}
+        current={current}
         pending={pending}
         onPlay={jest.fn()}
       />,
@@ -66,18 +71,23 @@ describe("topics on the map", () => {
     screen.getByTestId(`lesson-animals-1-${n}`).props.accessibilityState.disabled;
 
   it("opens only the next lesson, and keeps finished ones open", async () => {
-    await show(["animals-1-1", "animals-1-2"]);
+    await show(["animals-1-1", "animals-1-2"], "animals-1-3");
     expect([1, 2, 3, 4].map(locked)).toEqual([false, false, false, true]);
   });
 
   it("holds the next lesson until its crease is made", async () => {
-    await show(["animals-1-1"], { lesson: 0, onCreased: jest.fn() });
+    await show(["animals-1-1"], "animals-1-2", { lesson: 0, onCreased: jest.fn() });
     expect(screen.getByTestId("crease")).toBeTruthy();
     expect(locked(2)).toBe(true);
   });
 
+  it("keeps a topic closed until the path reaches it", async () => {
+    await show([], "hello-1-1");
+    expect([1, 2, 8].map(locked)).toEqual([true, true, true]);
+  });
+
   it("shows topics still to come", async () => {
-    await render(<ClosedTopic unit={units[0]!} width={390} seed={1} />);
+    await render(<ClosedTopic unit={units[4]!} width={390} seed={1} />);
     expect(screen.getByLabelText(/Coming soon/i)).toBeTruthy();
   });
 });

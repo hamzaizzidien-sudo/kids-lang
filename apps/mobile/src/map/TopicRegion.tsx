@@ -36,6 +36,8 @@ export function OpenTopic({
   unit,
   width,
   completed,
+  current,
+  openAll = false,
   pending,
   greeting,
   tamu,
@@ -44,6 +46,9 @@ export function OpenTopic({
   unit: Unit;
   width: number;
   completed: readonly string[];
+  /** The lesson the child is up to, if it's in this topic. */
+  current?: string;
+  openAll?: boolean;
   /** A crease waiting for the child to make it. */
   pending?: Pending;
   /** What Tamu is saying, written out for a grown-up. */
@@ -59,10 +64,11 @@ export function OpenTopic({
   const look = lookOf(unit.id);
 
   const isDone = unit.lessons.map((l) => completed.includes(l.id));
-  const next = isDone.indexOf(false);
-  const levelDone = next === -1 && !pending;
+  const next = unit.lessons.findIndex((l) => l.id === current);
+  const levelDone = !isDone.includes(false) && !pending;
   const creased = isDone.map((done, i) => done && pending?.lesson !== i);
-  const folded = [true, ...creased, levelDone];
+  const reached = isDone[0] || next >= 0;
+  const folded = [reached, ...creased, levelDone];
   const model = unit.models[0];
   const modelAt = stops[count]!;
   /** Where the child is now: Tamu waits there. */
@@ -99,7 +105,11 @@ export function OpenTopic({
         const lesson = lessons.get(id)!;
         const big = lesson.kind === "bigFold";
         const size = big ? BIG_STAR : STAR;
-        const state: StopState = isDone[i] ? "done" : i === next && !pending ? "next" : "locked";
+        const state: StopState = isDone[i]
+          ? "done"
+          : (i === next && !pending) || openAll
+            ? "next"
+            : "locked";
         const quiet = state === "locked";
         return (
           <Place key={id} at={stops[i]!} size={size}>

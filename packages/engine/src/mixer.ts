@@ -1,5 +1,6 @@
 import {
-  MIXER_SPEAKERS,
+  WORD_VOICE,
+  soundsAlike,
   type AgeBandProfile,
   type ConceptId,
   type Exercise,
@@ -7,6 +8,7 @@ import {
   type LanguagePack,
   type Lesson,
 } from "@kids-lang/content-schema";
+import { castFor } from "./casting";
 import { dayOf, dueWords, givesEvidence, type Progress } from "./progress";
 import { shuffle, type Rng } from "./rng";
 import { EngineError } from "./types";
@@ -21,6 +23,8 @@ export interface MixOptions {
   met: readonly ConceptId[];
   /** The activity that opened the last lesson, so this one opens differently. */
   lastOpener?: ExerciseTemplate;
+  /** Words that are things people say ("thank you"), not things to look for. */
+  sayings?: ReadonlySet<ConceptId>;
   now: number;
 }
 
@@ -35,6 +39,9 @@ export const MIXABLE: readonly ExerciseTemplate[] = [
   "whatsMissing",
   "shadowMatch",
 ];
+
+/** A "thank you" can't hide behind a hill or cast a shadow. */
+const THINGS_ONLY: ReadonlySet<ExerciseTemplate> = new Set(["hideAndSeek", "shadowMatch"]);
 
 /** A backlog this big earns new-word lessons a second revision activity. */
 const MANY_DUE = 5;
@@ -52,8 +59,8 @@ export function mixLesson(
   options: MixOptions,
   rng: Rng,
 ): PlannedExercise[] {
-  const speakable = (id: ConceptId) =>
-    MIXER_SPEAKERS.every((speaker) => pack.lexemes[id]?.audio[speaker]);
+  const speakable = (id: ConceptId) => Boolean(pack.lexemes[id]?.audio[WORD_VOICE]);
+  const isSaying = (id: ConceptId) => options.sayings?.has(id) ?? false;
   for (const id of lesson.teaches) {
     if (!speakable(id)) throw new EngineError(`"${pack.lang}" has no word or audio for "${id}"`);
   }
@@ -69,7 +76,11 @@ export function mixLesson(
     throw new EngineError(`Lesson "${lesson.id}" needs at least 2 words to mix`);
   }
 
-  const order = pickTemplates(profile, options.lastOpener, rng);
+  // Activities for things need enough things to choose between.
+  const things = [...lesson.teaches, ...everything].filter((id) => !isSaying(id));
+  const suits = (t: ExerciseTemplate) =>
+    !THINGS_ONLY.has(t) || (new Set(things).size > 1 && focus.some((id) => !isSaying(id)));
+  const order = pickTemplates(profile, suits, options.lastOpener, rng);
   const due = dueWords(progress, options.now).filter((id) => met.includes(id));
   const wanted = isNew
     ? due.length >= MANY_DUE
@@ -80,19 +91,20 @@ export function mixLesson(
       : order.length;
   const revisionPool = lesson.kind === "bigFold" ? focus : met;
   const revision = pickRevision(revisionPool, progress, options.now, wanted, rng);
-  const revisionAt = placeRevision(order, revision, progress, isNew, rng);
+  const revisionAt = placeRevision(order, revision, progress, isNew, isSaying, rng);
 
-  let turn = 0;
+  const waiting = [...focus];
   const planned = order.map((template, i): PlannedExercise => {
     const revised = revisionAt.get(i);
-    const target = revised ?? focus[turn++ % focus.length]!;
-    const others = [
-      ...focus.filter((id) => id !== target),
-      ...shuffle(
-        met.filter((id) => id !== target && !focus.includes(id)),
-        rng,
-      ),
-    ];
+    const fits = (id: ConceptId) => !THINGS_ONLY.has(template) || !isSaying(id);
+    let target = revised;
+    if (!target) {
+      // Take turns, so every focus word gets asked about.
+      const at = Math.max(0, waiting.findIndex(fits));
+      [target] = waiting.splice(at, 1) as [ConceptId];
+      waiting.push(target);
+    }
+    const others = companions(target, focus, met, pack, rng).filter(fits);
     return {
       ex: buildExercise(
         `${i + 1}-${template.toLocaleLowerCase("en")}`,
@@ -100,25 +112,50 @@ export function mixLesson(
         target,
         others,
         profile,
-        rng,
       ),
       review: revised !== undefined,
     };
   });
 
   const meetings = lesson.teaches.map((id, i): PlannedExercise => ({
-    ex: { id: `meet-${i + 1}`, template: "meet", targets: [id], speakers: ["guide"] },
+    ex: { id: `meet-${i + 1}`, template: "meet", targets: [id], host: castFor(["guide"], [id]) },
     review: false,
   }));
   return [...meetings, ...planned];
 }
 
+/** Words to go beside the target: this lesson's first, and any that sound like it last. */
+function companions(
+  target: ConceptId,
+  focus: readonly ConceptId[],
+  met: readonly ConceptId[],
+  pack: LanguagePack,
+  rng: Rng,
+): ConceptId[] {
+  const others = [
+    ...focus.filter((id) => id !== target),
+    ...shuffle(
+      met.filter((id) => id !== target && !focus.includes(id)),
+      rng,
+    ),
+  ];
+  // Checked against each other too: a child shouldn't have to pick between "gato" and "pato".
+  const picked = [target];
+  const last: ConceptId[] = [];
+  for (const id of others) {
+    const clash = picked.some((p) => soundsAlike(pack.lexemes[p]!.text, pack.lexemes[id]!.text));
+    (clash ? last : picked).push(id);
+  }
+  return [...picked.slice(1), ...last];
+}
+
 function pickTemplates(
   profile: AgeBandProfile,
+  suits: (template: ExerciseTemplate) => boolean,
   lastOpener: ExerciseTemplate | undefined,
   rng: Rng,
 ): ExerciseTemplate[] {
-  const allowed = MIXABLE.filter((t) => profile.allowedTemplates.includes(t));
+  const allowed = MIXABLE.filter((t) => profile.allowedTemplates.includes(t) && suits(t));
   if (allowed.length === 0) throw new EngineError(`No activities allowed for ${profile.id}`);
   const [count] = profile.sessionExercises;
   const listening = shuffle(
@@ -165,6 +202,7 @@ function placeRevision(
   words: readonly ConceptId[],
   progress: Progress,
   isNew: boolean,
+  isSaying: (id: ConceptId) => boolean,
   rng: Rng,
 ): Map<number, ConceptId> {
   // A new-word lesson opens with a new word.
@@ -174,7 +212,9 @@ function placeRevision(
   );
   const placed = new Map<number, ConceptId>();
   for (const word of words) {
-    const free = slots.filter((i) => !placed.has(i));
+    const free = slots.filter(
+      (i) => !placed.has(i) && !(isSaying(word) && THINGS_ONLY.has(order[i]!)),
+    );
     const seen = progress[word]?.activities ?? [];
     const slot =
       free.find((i) => givesEvidence(order[i]!) && !seen.includes(order[i]!)) ??
@@ -191,25 +231,23 @@ function buildExercise(
   target: ConceptId,
   others: readonly ConceptId[],
   profile: AgeBandProfile,
-  rng: Rng,
 ): Exercise {
   const choices = others.slice(0, profile.maxChoices - 1);
+  // Say it shows one picture; the rest show the choices too.
+  const host =
+    template === "sayIt"
+      ? castFor(["cheerleader", "guide"], [target])
+      : castFor(["guide"], [target, ...choices]);
   switch (template) {
     case "dragMatch":
-      return { id, template, targets: [target, ...choices], speakers: ["guide"] };
+      return { id, template, targets: [target, ...choices], host };
     case "paperPairs":
-      return { id, template, targets: [target, others[0]!], speakers: ["guide"] };
+      return { id, template, targets: [target, others[0]!], host };
     case "whoSaidIt":
-      return {
-        id,
-        template,
-        targets: [target],
-        distractors: [others[0]!],
-        speakers: shuffle(MIXER_SPEAKERS, rng),
-      };
+      return { id, template, targets: [target], distractors: [others[0]!], host };
     case "sayIt":
-      return { id, template, targets: [target], speakers: ["cheerleader"] };
+      return { id, template, targets: [target], host };
     default:
-      return { id, template, targets: [target], distractors: choices, speakers: ["guide"] };
+      return { id, template, targets: [target], distractors: choices, host };
   }
 }

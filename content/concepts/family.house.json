@@ -1,0 +1,8 @@
+{
+  "id": "family.house",
+  "gloss": {
+    "en-GB": "house"
+  },
+  "art": "art/placeholder_family.house.svg",
+  "tags": ["family"]
+}

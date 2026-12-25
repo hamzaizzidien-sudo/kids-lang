@@ -105,11 +105,16 @@ export function PaperCharacter({
   const hop = useSharedValue(0);
   const tilt = useSharedValue(0);
   const squash = useSharedValue(1);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Pauses in progress. Leaving the screen ends them early, so nothing waits on them forever. */
+  const pauses = useRef(new Map<ReturnType<typeof setTimeout>, () => void>());
 
   const after = (sec: number) =>
     new Promise<void>((resolve) => {
-      timers.current.push(setTimeout(resolve, sec * 1000));
+      const timer = setTimeout(() => {
+        pauses.current.delete(timer);
+        resolve();
+      }, sec * 1000);
+      pauses.current.set(timer, resolve);
     });
 
   const controller = useMemo<CharacterController>(() => {
@@ -206,9 +211,12 @@ export function PaperCharacter({
 
   useEffect(() => {
     if (appearOnMount) void controller.appear(appearDelaySec);
-    const pending = timers.current;
+    const pending = pauses.current;
     return () => {
-      pending.forEach(clearTimeout);
+      pending.forEach((finish, timer) => {
+        clearTimeout(timer);
+        finish();
+      });
       [s1, s2, s3, s4, hop, tilt, squash, moodT].forEach((v) => cancelAnimation(v));
     };
     // Appear once per mount.

@@ -4,13 +4,223 @@
   "name": "العَرَبِيَّة",
   "direction": "rtl",
   "lexemes": {
+    "greeting.hello": {
+      "text": "مَرْحَبًا",
+      "transliteration": "marhaban",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.hello.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.yes": {
+      "text": "نَعَم",
+      "transliteration": "na'am",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.yes.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.goodbye": {
+      "text": "مَعَ السَّلَامَة",
+      "transliteration": "ma'a as-salama",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.goodbye.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.thank-you": {
+      "text": "شُكْرًا",
+      "transliteration": "shukran",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.thank-you.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.no": {
+      "text": "لَا",
+      "transliteration": "la",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.no.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.please": {
+      "text": "مِنْ فَضْلِك",
+      "transliteration": "min fadlik",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.please.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.me": {
+      "text": "أَنَا",
+      "transliteration": "ana",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.me.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.sorry": {
+      "text": "آسِف",
+      "transliteration": "asif",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.sorry.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.friend": {
+      "text": "صَدِيق",
+      "transliteration": "sadiq",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.friend.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "greeting.good-night": {
+      "text": "تُصْبِحُ عَلَى خَيْر",
+      "transliteration": "tusbihu 'ala khayr",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_greeting.good-night.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.mum": {
+      "text": "أُمّ",
+      "transliteration": "umm",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.mum.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.baby": {
+      "text": "طِفْل",
+      "transliteration": "tifl",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.baby.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.dad": {
+      "text": "أَب",
+      "transliteration": "ab",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.dad.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.house": {
+      "text": "بَيْت",
+      "transliteration": "bayt",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.house.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.sister": {
+      "text": "أُخْت",
+      "transliteration": "ukht",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.sister.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.grandpa": {
+      "text": "جَدّ",
+      "transliteration": "jadd",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.grandpa.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.brother": {
+      "text": "أَخ",
+      "transliteration": "akh",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.brother.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.grandma": {
+      "text": "جَدَّة",
+      "transliteration": "jadda",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.grandma.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.family": {
+      "text": "عَائِلَة",
+      "transliteration": "'a'ila",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.family.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "family.cuddle": {
+      "text": "عِنَاق",
+      "transliteration": "'inaq",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/placeholder_chatterbox_family.cuddle.wav"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
     "animal.cat": {
       "text": "قِطَّة",
       "transliteration": "qitta",
       "gender": "f",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.cat.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.cat.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.cat.wav"
       },
       "review": {
         "status": "draft"
@@ -21,8 +231,7 @@
       "transliteration": "kalb",
       "gender": "m",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.dog.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.dog.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.dog.wav"
       },
       "review": {
         "status": "draft"
@@ -33,8 +242,7 @@
       "transliteration": "samaka",
       "gender": "f",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.fish.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.fish.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.fish.wav"
       },
       "review": {
         "status": "draft"
@@ -45,8 +253,7 @@
       "transliteration": "ta'ir",
       "gender": "m",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.bird.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.bird.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.bird.wav"
       },
       "review": {
         "status": "draft"
@@ -57,8 +264,7 @@
       "transliteration": "arnab",
       "gender": "m",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.rabbit.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.rabbit.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.rabbit.wav"
       },
       "review": {
         "status": "draft"
@@ -69,8 +275,7 @@
       "transliteration": "baqara",
       "gender": "f",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.cow.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.cow.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.cow.wav"
       },
       "review": {
         "status": "draft"
@@ -81,8 +286,7 @@
       "transliteration": "batta",
       "gender": "f",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.duck.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.duck.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.duck.wav"
       },
       "review": {
         "status": "draft"
@@ -93,8 +297,7 @@
       "transliteration": "hisan",
       "gender": "m",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.horse.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.horse.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.horse.wav"
       },
       "review": {
         "status": "draft"
@@ -105,8 +308,7 @@
       "transliteration": "kharuf",
       "gender": "m",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.sheep.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.sheep.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.sheep.wav"
       },
       "review": {
         "status": "draft"
@@ -117,8 +319,7 @@
       "transliteration": "difda'",
       "gender": "m",
       "audio": {
-        "guide": "audio/ar/placeholder_guide_animal.frog.wav",
-        "cheerleader": "audio/ar/placeholder_cheerleader_animal.frog.wav"
+        "chatterbox": "audio/ar/placeholder_chatterbox_animal.frog.wav"
       },
       "review": {
         "status": "draft"

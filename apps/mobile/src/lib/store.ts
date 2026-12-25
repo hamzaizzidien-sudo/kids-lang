@@ -42,6 +42,9 @@ interface AppState {
   /** Write out what is said, so a grown-up can help a child who can't read yet. */
   captions: boolean;
   setCaptions(on: boolean): void;
+  /** For grown-ups looking around: every built lesson is playable, whatever the order. */
+  openAll: boolean;
+  setOpenAll(on: boolean): void;
   addProfile(nickname: string, avatar: CharacterId): string;
   removeProfile(id: string): void;
   selectProfile(id: string): void;
@@ -57,6 +60,10 @@ export const useApp = create<AppState>()(
       captions: true,
       setCaptions(captions) {
         set({ captions });
+      },
+      openAll: false,
+      setOpenAll(openAll) {
+        set({ openAll });
       },
       addProfile(nickname, avatar) {
         const id = `p${Date.now().toString(36)}`;

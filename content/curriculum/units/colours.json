@@ -1,6 +1,7 @@
 {
   "id": "colours",
-  "order": 1,
+  "order": 8,
+  "why": "Matching a colour word to its colour takes longer than naming a thing.",
   "title": "unit.colours.title",
   "theme": "colours",
   "worldArt": "art/placeholder_world.colours.svg",

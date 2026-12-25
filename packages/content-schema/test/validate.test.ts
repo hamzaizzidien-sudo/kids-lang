@@ -8,6 +8,7 @@ import {
   LanguagePack,
   Lesson,
   hasErrors,
+  soundsAlike,
   validateContent,
   type ContentBundle,
   type ExerciseInput,
@@ -60,14 +61,20 @@ describe("seed content", () => {
     expect(rules(seed(), { allowDraft: false })).toContain("not-approved");
   });
 
-  it("has the 10 launch units and 10 animal concepts", () => {
+  it("starts with people and social words, and explains every topic's place", () => {
+    const units = seed().units.sort((a, b) => a.order - b.order);
+    expect(units).toHaveLength(10);
+    expect(units.slice(0, 3).map((u) => u.id)).toEqual(["hello-goodbye", "family", "animals"]);
+    expect(units.map((u) => u.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it("teaches 10 words in each built topic, 2 at a time", () => {
     const b = seed();
-    expect(b.units).toHaveLength(10);
-    expect(b.concepts.map((c) => c.id).sort()).toEqual(
-      ["bird", "cat", "cow", "dog", "duck", "fish", "frog", "horse", "rabbit", "sheep"].map(
-        (a) => `animal.${a}`,
-      ),
-    );
+    for (const unit of b.units.filter((u) => u.lessons.length)) {
+      const taught = unit.lessons.map((ref) => lesson(b, ref.id).teaches);
+      expect(new Set(taught.flat()).size).toBe(10);
+      expect(Math.max(...taught.map((t) => t.length))).toBe(2);
+    }
   });
 
   it("gives every Arabic lexeme harakat", () => {
@@ -86,8 +93,27 @@ describe("validation rules", () => {
 
   it("catches missing audio for a speaking character", () => {
     const b = seed();
-    delete pack(b, "es").lexemes["animal.cat"]!.audio.cheerleader;
+    delete pack(b, "es").lexemes["animal.cat"]!.audio.chatterbox;
     expect(rules(b)).toEqual(["missing-audio"]);
+  });
+
+  it("catches an animal naming a different animal, but lets the frog say frog", () => {
+    const b = seed();
+    const { lexemes } = pack(b, "es");
+    lexemes["animal.frog"]!.audio.silly = "audio/es/frog.wav";
+    lexemes["family.mum"]!.audio.guide = "audio/es/mum.wav";
+    expect(rules(b)).toEqual([]);
+    lexemes["animal.cat"]!.audio.guide = "audio/es/cat.wav";
+    expect(rules(b)).toEqual(["voice-clash"]);
+  });
+
+  it("catches words that sound alike being taught together", () => {
+    expect(soundsAlike("gato", "pato")).toBe(true);
+    expect(soundsAlike("mamá", "casa")).toBe(false);
+    expect(soundsAlike("قِطَّة", "بَطَّة")).toBe(true);
+    const b = seed();
+    lesson(b).teaches = ["animal.cat", "animal.duck"];
+    expect(new Set(rules(b))).toEqual(new Set(["sound-alikes"]));
   });
 
   it("catches concept art that does not exist", () => {
@@ -160,17 +186,20 @@ describe("validation rules", () => {
   it("checks language-specific override lessons against their own pack only", () => {
     const b = seed();
     const ar = pack(b, "ar");
+    // Another pack lacking the word is no concern of an Arabic extra.
+    b.manifest.shippedPacks = ["es"];
+    delete ar.lexemes["animal.cat"]!.audio.chatterbox;
     ar.overrides = {
       lessons: [
         {
           ...structuredClone(lesson(b)),
+          teaches: [],
           id: "ar-extra",
           exercises: [
             Exercise.parse({
               id: "x",
               template: "sayIt",
               targets: ["animal.cat"],
-              speakers: ["calm"],
             }),
           ],
         },
@@ -194,10 +223,10 @@ describe("schemas", () => {
     expect(Lesson.safeParse({ ...base, kind: "practice" }).success).toBe(true);
   });
 
-  it("defaults exercise speakers to the guide", () => {
-    expect(
-      Exercise.parse({ id: "a", template: "listenTap", targets: ["animal.cat"] }).speakers,
-    ).toEqual(["guide"]);
+  it("has the guide give instructions by default", () => {
+    expect(Exercise.parse({ id: "a", template: "listenTap", targets: ["animal.cat"] }).host).toBe(
+      "guide",
+    );
   });
 
   it("rejects an inverted session range", () => {
@@ -253,7 +282,7 @@ describe("loader and CLI", () => {
 
   it("fails when an audio file is missing on disk", () => {
     const dir = copy();
-    rmSync(join(dir, "audio/tr/placeholder_guide_animal.cat.wav"));
+    rmSync(join(dir, "audio/tr/placeholder_chatterbox_animal.cat.wav"));
     const { code, out } = run("--allow-draft", "--content", dir);
     expect(code).toBe(1);
     expect(out).toContain("[missing-asset]");

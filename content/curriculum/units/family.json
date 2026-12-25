@@ -1,9 +1,36 @@
 {
   "id": "family",
-  "order": 4,
+  "order": 1,
+  "why": "Most of the nouns in children's first ten words are people.",
   "title": "unit.family.title",
   "theme": "family",
   "worldArt": "art/placeholder_world.family.svg",
-  "lessons": [],
-  "ageBands": ["3-5"]
+  "lessons": [
+    {
+      "id": "family-1-1"
+    },
+    {
+      "id": "family-1-2"
+    },
+    {
+      "id": "family-1-3"
+    },
+    {
+      "id": "family-1-4"
+    },
+    {
+      "id": "family-1-5"
+    },
+    {
+      "id": "family-1-6"
+    },
+    {
+      "id": "family-1-7"
+    },
+    {
+      "id": "family-1-8"
+    }
+  ],
+  "ageBands": ["3-5"],
+  "models": ["art/placeholder_model.house.svg"]
 }

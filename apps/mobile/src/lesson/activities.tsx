@@ -1,18 +1,18 @@
-import { CAST, PaperCharacter, type CharacterController } from "@kids-lang/characters";
-import type { CharacterId, ConceptId } from "@kids-lang/content-schema";
+import { Chatterbox, type ChatterboxController } from "@kids-lang/characters";
+import type { ConceptId } from "@kids-lang/content-schema";
 import type {
   ExerciseState,
   HideAndSeekView,
   MeetView,
   PairCard,
   PaperPairsView,
+  Side,
   WhatsMissingView,
   WhoSaidItView,
   WordView,
 } from "@kids-lang/engine";
-import { BigButton, PaperCard, SpeakerIcon, NextIcon, Wiggle, colors, space } from "@kids-lang/ui";
+import { BigButton, PaperCard, SpeakerIcon, Wiggle, colors, space } from "@kids-lang/ui";
 import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
@@ -26,30 +26,17 @@ const TURN_BACK_MS = 900;
 /** A new word, big and on its own, before it is asked about. */
 export function Meet({
   state,
-  onNext,
-  disabled,
   lang,
-}: ActivityProps & { state: ExerciseState & { view: MeetView }; onNext: () => void }) {
-  const { t } = useTranslation();
+}: ActivityProps & { state: ExerciseState & { view: MeetView } }) {
   const { prompt, direction } = state.view;
   return (
     <View style={styles.column}>
       <PaperCard style={styles.meet}>
         <View style={styles.center}>
-          <UnfoldingArt art={conceptOf(prompt.conceptId).art} size={150} />
+          <UnfoldingArt art={conceptOf(prompt.conceptId).art} size={170} />
         </View>
       </PaperCard>
       <Word word={prompt} direction={direction} lang={lang} size={44} meaning />
-      <BigButton
-        onPress={onNext}
-        disabled={disabled}
-        label={t("lesson.next")}
-        size={80}
-        color={colors.teal}
-        testID="next"
-      >
-        <NextIcon color={colors.card} />
-      </BigButton>
     </View>
   );
 }
@@ -57,6 +44,7 @@ export function Meet({
 /** Everyone peeks out from behind the folded hills; tap the one who was named. */
 export function HideAndSeek({
   state,
+  solved,
   onTap,
   disabled,
 }: ActivityProps & {
@@ -67,7 +55,7 @@ export function HideAndSeek({
     <PaperCard color={colors.sky} style={styles.scene}>
       <View style={styles.hills}>
         {state.view.choices.map((id, i) => {
-          const found = state.highlight === id;
+          const found = state.highlight === id || (solved && id === state.view.answer);
           return (
             <Pressable
               key={id}
@@ -79,8 +67,8 @@ export function HideAndSeek({
               testID={`hiding-${id}`}
               style={[styles.hidingPlace, { marginTop: i % 2 ? 0 : 36 }]}
             >
-              <Wiggle active={found}>
-                <View style={{ transform: [{ translateY: found ? -8 : 18 }] }}>
+              <Wiggle active={state.highlight === id}>
+                <View style={{ transform: [{ translateY: found ? -14 : 18 }] }}>
                   <ConceptArt conceptId={id} size={84} />
                 </View>
               </Wiggle>
@@ -102,42 +90,42 @@ export function HideAndSeek({
   );
 }
 
-/** Two characters each say a word; tap the one who named the picture. */
+/** Two chatterboxes each say a word; tap the one that named the picture. */
 export function WhoSaidIt({
   state,
-  cast,
+  boxes,
+  solved,
   onPick,
   disabled,
   lang,
 }: ActivityProps & {
   state: ExerciseState & { view: WhoSaidItView };
-  /** Filled with each speaker's controller, so the lesson can make them talk. */
-  cast: Map<CharacterId, CharacterController>;
-  onPick: (character: CharacterId) => void;
+  /** Filled with each chatterbox's controller, so the lesson can make them talk. */
+  boxes: Map<Side, ChatterboxController>;
+  onPick: (box: Side) => void;
 }) {
   const { picture, sayings, answer, direction } = state.view;
   return (
     <View style={styles.column}>
       <ConceptPicture conceptId={picture} size={130} />
       <View style={styles.row}>
-        {sayings.map(({ character, word }, i) => (
-          <Wiggle key={character} active={Boolean(state.highlight) && character === answer}>
+        {sayings.map(({ box, word }) => (
+          <Wiggle key={box} active={Boolean(state.highlight) && box === answer}>
             <BigButton
-              onPress={() => onPick(character)}
+              onPress={() => onPick(box)}
               disabled={disabled}
-              label={CAST[character].name}
+              label={box}
+              color={solved && box === answer ? colors.gold : colors.card}
               size={140}
-              testID={`speaker-${character}`}
+              testID={`box-${box}`}
             >
-              <PaperCharacter
+              <Chatterbox
                 ref={(c) => {
-                  if (c) cast.set(character, c);
-                  else cast.delete(character);
+                  if (c) boxes.set(box, c);
+                  else boxes.delete(box);
                 }}
-                character={character}
-                interactive={false}
-                size={110}
-                appearDelaySec={i * 0.3}
+                tint={box === "left" ? "bright" : "gold"}
+                size={104}
               />
               <Word word={word} direction={direction} lang={lang} size={22} />
             </BigButton>
@@ -151,6 +139,7 @@ export function WhoSaidIt({
 /** One picture folds away; drag (or tap) the right spoken word into the gap. */
 export function WhatsMissing({
   state,
+  solved,
   foldedAway,
   playWord,
   onDrop,
@@ -169,7 +158,7 @@ export function WhatsMissing({
     <View style={styles.apart}>
       <View style={styles.row}>
         {pictures.map((id) =>
-          foldedAway && id === answer ? (
+          foldedAway && !solved && id === answer ? (
             <Pressable
               key="gap"
               ref={register(id)}
@@ -185,12 +174,18 @@ export function WhatsMissing({
               style={[styles.gap, selected && { backgroundColor: colors.gold }]}
             />
           ) : (
-            <ConceptPicture key={id} conceptId={id} size={96} />
+            <ConceptPicture
+              key={id}
+              conceptId={id}
+              size={96}
+              color={solved && id === answer ? colors.gold : colors.card}
+            />
           ),
         )}
       </View>
       <View style={[styles.row, styles.words]}>
         {foldedAway &&
+          !solved &&
           words.map((w) => (
             <WordToken
               key={w.conceptId}
@@ -297,7 +292,7 @@ const styles = StyleSheet.create({
   words: { minHeight: 92 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   scene: { height: 250 },
-  meet: { width: 200, height: 200 },
+  meet: { width: 230, height: 230 },
   hills: { flex: 1, flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
   hidingPlace: { width: 104, height: 140, alignItems: "center", overflow: "hidden" },
   hill: { position: "absolute", left: 0, right: 0, bottom: 0, height: 78 },

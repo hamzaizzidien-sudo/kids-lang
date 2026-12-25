@@ -1,6 +1,7 @@
 {
   "id": "numbers",
-  "order": 2,
+  "order": 7,
+  "why": "Children say number words before they understand amounts, so they follow the things being counted.",
   "title": "unit.numbers.title",
   "theme": "numbers",
   "worldArt": "art/placeholder_world.numbers.svg",

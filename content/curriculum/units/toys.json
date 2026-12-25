@@ -1,6 +1,7 @@
 {
   "id": "toys",
-  "order": 8,
+  "order": 5,
+  "why": "Things children handle and talk about while playing.",
   "title": "unit.toys.title",
   "theme": "toys",
   "worldArt": "art/placeholder_world.toys.svg",

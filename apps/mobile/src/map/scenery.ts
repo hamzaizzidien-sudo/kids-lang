@@ -97,10 +97,16 @@ const LOOKS: Record<string, Look> = {
     papers: ["#A9D98B", "#7CC489", "#6DBBC9", "#8CCB76", "#E9CB74", "#F0AE86", "#B7A3D6"],
     scenery: ["tree", "tulips", "crane", "boat", "tree", "mushrooms", "sun", "mountain"],
   },
-  "hello-goodbye": { papers: ["#F6C695"], scenery: ["sun"] },
+  "hello-goodbye": {
+    papers: ["#F9D08B", "#F6B88C", "#F2A3A0", "#D9A3CF", "#A9B4E6", "#8FC7E8", "#9BD8C9"],
+    scenery: ["sun", "cloud", "tulips", "boat", "crane", "tree", "cloud", "tulips"],
+  },
   colours: { papers: ["#C2A7E0"], scenery: ["tulips"] },
   numbers: { papers: ["#8FCDEB"], scenery: ["cloud"] },
-  family: { papers: ["#F4A79B"], scenery: ["tree"] },
+  family: {
+    papers: ["#B5DD95", "#E9D47E", "#F4B07E", "#EE9A93", "#C9A5DB", "#93B8E8", "#8ED0BE"],
+    scenery: ["tree", "mushrooms", "tulips", "cloud", "tree", "boat", "sun", "mountain"],
+  },
   "food-fruit": { papers: ["#F5C35B"], scenery: ["mushrooms"] },
   body: { papers: ["#7FCFC5"], scenery: ["crane"] },
   clothes: { papers: ["#A5C4EC"], scenery: ["boat"] },
