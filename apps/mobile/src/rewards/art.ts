@@ -31,6 +31,20 @@ export const linkFacets = (n: number, { x = 50, size = 1 } = {}): PaperFacet[] =
     return f(points.join(" "), lit(LINK_PAPERS[n % LINK_PAPERS.length]!, light, 0.45));
   });
 
+/** The sticker album, with one sticker poking out. */
+export const ALBUM: PaperFacet[] = [
+  f("62,6 84,14 74,40 54,32", "#FFFFFF"),
+  f("65,11 79,16 72,34 58,29", "#F2C14E"),
+  f("14,24 50,18 50,86 14,92", "#A98BD6"),
+  f("50,18 86,24 86,92 50,86", "#7F61B4"),
+  f("14,24 50,18 28,50", "#CBB6EA"),
+  f("50,18 86,24 72,50", "#9A7BCB"),
+  f("22,58 32,46 42,56 32,74", "#EE8A7A"),
+  f("32,46 42,56 32,74", "#D9654F"),
+  f("58,54 78,58 78,76 58,72", "#7DBB62"),
+  f("58,54 78,58 58,72", "#A8D98A"),
+];
+
 /** A paper clip: one strip, folded round twice. */
 export const CLIP: PaperFacet[] = [
   f("26,20 38,20 38,74 26,80", "#2F6FB5"),

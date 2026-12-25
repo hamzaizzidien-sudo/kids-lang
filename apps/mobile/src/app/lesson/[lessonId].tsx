@@ -89,13 +89,14 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const ageBand = { ...band, showText: band.showText || captions };
 
   const [session, setSession] = useState<Session>(() => {
-    const { progress, lastOpener } = learningFor(profile, lang);
+    const { progress, lastOpener, stickers } = learningFor(profile, lang);
     const met = wordsBefore(lesson);
     return createSession(ageBand, lesson, pack, progress, {
       seed: Date.now(),
       met,
       sayings,
       lastOpener,
+      stickers,
     });
   });
   const [ready, setReady] = useState(false);
@@ -283,7 +284,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
     finishLesson({
       lessonId: onPath ? lesson.id : undefined,
       progress: done.progress,
-      sticker: done.reward.sticker,
+      stickers: done.reward.stickers,
       opener: done.opener,
       bigFold: lesson.kind === "bigFold",
       firstTimeAt: firstTime ? placeOf(lesson) : undefined,
@@ -295,7 +296,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
       params: {
         lesson: lesson.id,
         words: gameWords(session.exercises, wordsBefore(lesson)).join(),
-        sticker: done.reward.sticker ?? "",
+        stickers: done.reward.stickers.join(),
         crease: firstTime ? lesson.id : "",
       },
     });

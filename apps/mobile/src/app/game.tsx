@@ -26,11 +26,11 @@ function gameAfter(lessonId: string): GameKind {
   return gameFor(lesson ?? { kind: "bigFold" }, place, canHide);
 }
 
-type Params = { lesson?: string; words?: string; sticker?: string; crease?: string };
+type Params = { lesson?: string; words?: string; stickers?: string; crease?: string };
 
 /** The game at the end of a lesson. It can't be lost. */
 export default function GameScreen() {
-  const { lesson: lessonId = "", words = "", sticker, crease } = useLocalSearchParams<Params>();
+  const { lesson: lessonId = "", words = "", stickers, crease } = useLocalSearchParams<Params>();
   const profile = useActiveProfile();
   const captions = useApp((s) => s.captions);
   const finishGame = useApp((s) => s.finishGame);
@@ -50,7 +50,7 @@ export default function GameScreen() {
     return createGame(gameAfter(lessonId), options) ?? createGame("bounce", options);
   });
 
-  const reward = { pathname: "/reward", params: { lesson: lessonId, sticker, crease } } as const;
+  const reward = { pathname: "/reward", params: { lesson: lessonId, stickers, crease } } as const;
   if (!lang || !game) return <Redirect href={reward} />;
   const { completedLessons } = learningFor(profile, lang);
   const goes = completedLessons.filter((id) => gameAfter(id) === game.kind).length;

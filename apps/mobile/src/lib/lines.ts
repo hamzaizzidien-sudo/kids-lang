@@ -1,7 +1,8 @@
 import type { CharacterId, Concept, LanguagePack } from "@kids-lang/content-schema";
+import { badgeLine } from "../rewards/lines";
 import { enGB } from "./strings";
 
-const { box, chain, games, language, lesson, missions, myWorld, profiles } = enGB;
+const { album, box, chain, games, language, lesson, missions, myWorld, profiles } = enGB;
 const { reward, stars, units, world } = enGB;
 const speaking = [lesson.sayIt, lesson.sayItTurn, ...lesson.correct];
 
@@ -16,6 +17,8 @@ export const inLanguage = (pack: LanguagePack, uiLang: string) =>
 export const linesFor = (
   concepts: Iterable<Concept>,
   packs: Iterable<LanguagePack>,
+  /** The album's special stickers. */
+  badges: Iterable<string> = [],
   uiLang = "en-GB",
 ): Record<CharacterId, string[]> => ({
   guide: [
@@ -35,12 +38,18 @@ export const linesFor = (
     lesson.dragMatch,
     ...[games.bounce, games.peekaboo, games.boats].flatMap((g) => [g.intro, g.again]),
     missions.find,
+    album.intro,
+    album.soon,
+    ...[...badges].map(badgeLine),
     ...speaking,
   ],
   cheerleader: [
     ...speaking,
     reward.sticker,
+    reward.stickers,
+    reward.shiny,
     reward.hooray,
+    reward.badge,
     chain.link,
     chain.held,
     chain.clip,
@@ -59,6 +68,8 @@ export const linesFor = (
   calm: [lesson.oops, missions.say, stars.rest],
   explorer: [
     reward.sticker,
+    reward.stickers,
+    reward.shiny,
     reward.hooray,
     world.crease,
     missions.lessons,

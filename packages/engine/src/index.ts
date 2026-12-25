@@ -7,3 +7,4 @@ export * from "./session";
 export * from "./casting";
 export * from "./games";
 export * from "./rewards";
+export * from "./album";

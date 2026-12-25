@@ -1,7 +1,8 @@
+import { NEW_REWARDS } from "@kids-lang/engine";
 import { act } from "@testing-library/react-native";
-import { learningFor, parentGate, useApp } from "../src/lib/store";
+import { type ChildProfile, learningFor, parentGate, useApp } from "../src/lib/store";
 
-const played = { bigFold: false, exercises: [] };
+const played = { bigFold: false, exercises: [], stickers: [] };
 
 describe("local profiles", () => {
   beforeEach(() => act(() => useApp.setState({ profiles: [], activeId: undefined })));
@@ -16,7 +17,7 @@ describe("local profiles", () => {
         ...played,
         lessonId: "animals-1-1",
         progress: { "animal.cat": { step: 1, dueDay: 2, activities: ["listenTap"] } },
-        sticker: "animal.cat",
+        stickers: ["animal.cat"],
         opener: "listenTap",
       });
       finishLesson({ ...played, progress: {}, opener: "shadowMatch" });
@@ -48,11 +49,18 @@ describe("local profiles", () => {
 
   it("keeps players and their learning when rewards arrive", () => {
     const { migrate } = useApp.persist.getOptions();
-    const learning = { es: { progress: {}, completedLessons: ["hello-1-1"], stickers: [] } };
-    const old = { profiles: [{ id: "p", nickname: "Bee", learning }] };
+    const learning = {
+      es: { progress: {}, completedLessons: ["animals-1-1"], stickers: ["animal.cat"] },
+    };
+    const rewards = NEW_REWARDS;
+    const world = { places: {} };
+    const old = { profiles: [{ id: "p", nickname: "Bee", learning, rewards, world }] };
     expect(migrate!(old, 2)).toMatchObject({
-      profiles: [{ nickname: "Bee", learning, rewards: { stars: 0 }, world: { places: {} } }],
+      profiles: [{ nickname: "Bee", rewards: { stars: 0 }, world: { places: {} } }],
     });
+    // Every word already taught gets its sticker, once.
+    const { profiles } = migrate!(old, 3) as { profiles: ChildProfile[] };
+    expect(profiles[0]!.learning.es!.stickers).toEqual(["animal.cat", "animal.fish"]);
     expect(migrate!(old, 1)).toMatchObject({ profiles: [{ learning: {} }] });
   });
 

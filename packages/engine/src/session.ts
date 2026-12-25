@@ -5,6 +5,7 @@ import type {
   LanguagePack,
   Lesson,
 } from "@kids-lang/content-schema";
+import { pickStickers } from "./album";
 import { mixLesson, type PlannedExercise } from "./mixer";
 import { recordAnswer, recordMeeting, type Progress } from "./progress";
 import { createRng } from "./rng";
@@ -22,6 +23,8 @@ export interface SessionOptions {
   sayings?: ReadonlySet<ConceptId>;
   /** The activity that opened the last lesson (Session.opener), so this one opens differently. */
   lastOpener?: ExerciseTemplate;
+  /** The child's stickers so far, so a lesson gives one they need. */
+  stickers?: readonly ConceptId[];
 }
 
 /** What the screen renders right now. */
@@ -36,7 +39,7 @@ export interface ExerciseState {
 }
 
 export interface SessionReward {
-  sticker?: ConceptId;
+  stickers: ConceptId[];
   world: boolean;
 }
 
@@ -93,9 +96,9 @@ export function createSession(
 
   const targets = [...new Set(planned.flatMap(({ ex }) => ex.targets))];
   const reward: SessionReward = {
-    ...(profile.rewards.includes("stickers")
-      ? { sticker: targets[Math.floor(rng() * targets.length)]! }
-      : {}),
+    stickers: profile.rewards.includes("stickers")
+      ? pickStickers(lesson.teaches, targets, options.stickers ?? [], rng)
+      : [],
     world: profile.rewards.includes("world"),
   };
 

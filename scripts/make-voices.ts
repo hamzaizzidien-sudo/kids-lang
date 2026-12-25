@@ -9,6 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { loadContent } from "@kids-lang/content-schema/node";
 import { lineFile, linesFor } from "../apps/mobile/src/lib/lines";
+import { albumPages, badgesOn } from "../apps/mobile/src/rewards/pages";
 
 interface Voice {
   voice: string;
@@ -67,7 +68,8 @@ for (const pack of bundle.packs) {
     if (audio.chatterbox) recordings.push(speech(audio.chatterbox, text, pack.lang, voice));
   }
 }
-for (const [who, lines] of Object.entries(linesFor(bundle.concepts, bundle.packs))) {
+const badges = badgesOn(albumPages(bundle.units, bundle.lessons));
+for (const [who, lines] of Object.entries(linesFor(bundle.concepts, bundle.packs, badges))) {
   for (const line of lines)
     recordings.push(speech(lineFile(line, who), line, "en", voices.characters[who]!));
 }
