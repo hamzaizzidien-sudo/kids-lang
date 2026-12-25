@@ -1,6 +1,7 @@
 {
   "id": "animals",
-  "order": 3,
+  "order": 2,
+  "why": "Concrete, easy to picture, and among the earliest object words.",
   "title": "unit.animals.title",
   "theme": "animals",
   "worldArt": "art/placeholder_world.animals.svg",

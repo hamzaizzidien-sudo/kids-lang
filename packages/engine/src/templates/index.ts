@@ -1,9 +1,9 @@
-import type {
-  AgeBandProfile,
-  CharacterId,
-  ConceptId,
-  Exercise,
-  LanguagePack,
+import {
+  WORD_VOICE,
+  type AgeBandProfile,
+  type ConceptId,
+  type Exercise,
+  type LanguagePack,
 } from "@kids-lang/content-schema";
 import { shuffle, type Rng } from "../rng";
 import {
@@ -17,6 +17,7 @@ import {
   type PaperPairsView,
   type SayItView,
   type ShadowMatchView,
+  type Side,
   type WhatsMissingView,
   type WhoSaidItView,
   type WordView,
@@ -56,22 +57,15 @@ export const meet: TemplateFn = (exercise, pack, profile): MeetView => ({
 export const whoSaidIt: TemplateFn = (exercise, pack, profile, rng): WhoSaidItView => {
   const picture = exercise.targets[0]!;
   const decoy = exercise.distractors?.[0];
-  const [answer, other] = exercise.speakers;
-  if (!decoy || !answer || !other) {
-    throw new EngineError(`"${exercise.id}" needs a second word and a second speaker`);
-  }
+  if (!decoy) throw new EngineError(`"${exercise.id}" needs a second word`);
+  const words = shuffle([picture, decoy], rng).map((id) => word(id, exercise, pack, profile));
+  const sides: Side[] = ["left", "right"];
   return {
     ...base(exercise, pack),
     template: "whoSaidIt",
     picture,
-    sayings: shuffle(
-      [
-        { character: answer, word: word(picture, exercise, pack, profile, answer) },
-        { character: other, word: word(decoy, exercise, pack, profile, other) },
-      ],
-      rng,
-    ),
-    answer,
+    sayings: words.map((w, i) => ({ box: sides[i]!, word: w })),
+    answer: sides[words.findIndex((w) => w.conceptId === picture)]!,
   };
 };
 
@@ -143,7 +137,7 @@ function hearAndChoose(exercise: Exercise, pack: LanguagePack, profile: AgeBandP
 function base(exercise: Exercise, pack: LanguagePack) {
   return {
     exerciseId: exercise.id,
-    speaker: exercise.speakers[0]!,
+    host: exercise.host,
     direction: pack.direction,
     review: false,
   };
@@ -154,13 +148,14 @@ function word(
   exercise: Exercise,
   pack: LanguagePack,
   profile: AgeBandProfile,
-  speaker: CharacterId = exercise.speakers[0]!,
 ): WordView {
   const lexeme = pack.lexemes[conceptId];
   if (!lexeme) throw new EngineError(`No "${pack.lang}" lexeme for "${conceptId}"`);
-  const audio = lexeme.audio[speaker];
+  const audio = lexeme.audio[WORD_VOICE];
   if (!audio)
-    throw new EngineError(`"${pack.lang}" lexeme "${conceptId}" has no audio for "${speaker}"`);
+    throw new EngineError(
+      `"${pack.lang}" lexeme "${conceptId}" has no audio for the ${WORD_VOICE}`,
+    );
   return {
     conceptId,
     audio,

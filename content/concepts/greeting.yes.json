@@ -1,0 +1,9 @@
+{
+  "id": "greeting.yes",
+  "gloss": {
+    "en-GB": "yes"
+  },
+  "kind": "saying",
+  "art": "art/placeholder_greeting.yes.svg",
+  "tags": ["greeting"]
+}

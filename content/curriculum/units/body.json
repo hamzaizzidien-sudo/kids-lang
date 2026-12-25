@@ -1,6 +1,7 @@
 {
   "id": "body",
-  "order": 6,
+  "order": 4,
+  "why": "Always there to point at, which makes meaning clear.",
   "title": "unit.body.title",
   "theme": "body",
   "worldArt": "art/placeholder_world.body.svg",

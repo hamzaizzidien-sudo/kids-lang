@@ -1,6 +1,7 @@
 {
   "id": "feelings",
   "order": 9,
+  "why": "Understanding of feeling words is still growing between 3 and 5.",
   "title": "unit.feelings.title",
   "theme": "feelings",
   "worldArt": "art/placeholder_world.feelings.svg",

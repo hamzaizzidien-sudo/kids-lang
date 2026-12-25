@@ -36,6 +36,14 @@ export const SMOOTH_FOLD = Lesson.parse({
   estimatedMinutes: 5,
 });
 
+/** Words that are things people say, such as "thank you". */
+export const sayings: ReadonlySet<ConceptId> = new Set(
+  [...concepts.values()].filter((c) => c.kind === "saying").map((c) => c.id),
+);
+
+/** Every built lesson, in the order children meet them. */
+export const COURSE = units.flatMap((u) => u.lessons.map((l) => l.id));
+
 /** Words taught before a lesson. A Big Fold covers its own level. */
 export function wordsBefore(lesson: Lesson): ConceptId[] {
   const refs = units.find((u) => u.id === lesson.unitId)?.lessons ?? [];

@@ -20,11 +20,14 @@ const DROP_SLOP = 40;
 
 export interface ActivityProps {
   disabled: boolean;
+  /** Answered: show it finished while the child moves on. */
+  solved?: boolean;
   lang: string;
 }
 
 export function ListenTap({
   state,
+  solved,
   onTap,
   disabled,
 }: ActivityProps & {
@@ -46,8 +49,14 @@ export function ListenTap({
             <ConceptPicture
               conceptId={id}
               size={96}
-              shadow={state.view.template === "shadowMatch"}
-              color={state.highlight === id ? colors.gold : colors.card}
+              shadow={
+                state.view.template === "shadowMatch" && !(solved && id === state.view.answer)
+              }
+              color={
+                state.highlight === id || (solved && id === state.view.answer)
+                  ? colors.gold
+                  : colors.card
+              }
             />
           </Pressable>
         </Wiggle>
@@ -58,6 +67,7 @@ export function ListenTap({
 
 export function SayIt({
   state,
+  solved,
   onSay,
   disabled,
   listening,
@@ -77,7 +87,7 @@ export function SayIt({
         disabled={disabled}
         label="Say it"
         size={112}
-        color={listening ? colors.gold : colors.coral}
+        color={listening || solved ? colors.gold : colors.coral}
         testID="say-it"
       >
         <MicIcon size={64} color={colors.ink} />

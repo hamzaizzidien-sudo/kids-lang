@@ -14,6 +14,7 @@ import {
   KNOWN_STEP,
   MIXABLE,
   answer,
+  castFor,
   createRng,
   createSession,
   dayOf,
@@ -35,6 +36,8 @@ const lessons = bundle.units
   .lessons.map((ref) => bundle.lessons.find((l) => l.id === ref.id)!);
 const [first, second, practice] = lessons as [Lesson, Lesson, Lesson];
 const bigFold = lessons.at(-1)!;
+const hello = bundle.lessons.find((l) => l.id === "hello-1-1")!;
+const sayings = new Set(bundle.concepts.filter((c) => c.kind === "saying").map((c) => c.id));
 const metBefore = (lesson: Lesson) =>
   lessons.slice(0, lessons.indexOf(lesson)).flatMap((l) => l.teaches);
 const pack = (lang: string) => bundle.packs.find((p) => p.lang === lang)!;
@@ -43,7 +46,12 @@ const NOW = Date.UTC(2026, 9, 1, 12);
 const SEEDS = Array.from({ length: 60 }, (_, i) => i);
 
 const play = (lesson: Lesson, seed = 1, progress: Progress = {}, now = NOW, lang = "es") =>
-  createSession(profile, lesson, pack(lang), progress, { seed, now, met: metBefore(lesson) });
+  createSession(profile, lesson, pack(lang), progress, {
+    seed,
+    now,
+    sayings,
+    met: metBefore(lesson),
+  });
 
 /** A one-exercise lesson, to test an activity on its own. */
 function only(template: ExerciseTemplate, extra: object = {}): Session {
@@ -79,7 +87,7 @@ function rightChoice(session: Session): Choice {
     case "hideAndSeek":
       return { type: "tap", conceptId: view.answer };
     case "whoSaidIt":
-      return { type: "character", character: view.answer };
+      return { type: "box", box: view.answer };
     case "whatsMissing":
       return { type: "drop", word: view.answer, picture: view.answer };
     case "dragMatch": {
@@ -272,9 +280,46 @@ describe("lesson mixer", () => {
     expect(cat).toBeGreaterThan(SEEDS.length / 2);
   });
 
+  it("never asks a child to look for something people say", () => {
+    const learned: Progress = Object.fromEntries(
+      [...sayings].map((id) => [id, { step: 1, dueDay: 0, activities: [] }]),
+    );
+    for (const seed of SEEDS) {
+      const all = [...play(hello, seed).exercises, ...play(second, seed, learned).exercises];
+      for (const e of all) {
+        if (e.template !== "hideAndSeek" && e.template !== "shadowMatch") continue;
+        for (const id of e.choices) expect(sayings.has(id)).toBe(false);
+      }
+    }
+    expect(play(hello).exercises).toHaveLength(7);
+  });
+
+  it("keeps an animal host away from questions about their own animal", () => {
+    expect(castFor(["cheerleader", "guide"], ["animal.rabbit"])).toBe("guide");
+    expect(castFor(["cheerleader", "guide"], ["animal.cat"])).toBe("cheerleader");
+    expect(castFor(["silly"], ["animal.frog"])).toBe("silly");
+    const rabbits = lessons.find((l) => l.teaches.includes("animal.rabbit"))!;
+    for (const seed of SEEDS) {
+      for (const e of play(rabbits, seed).exercises) {
+        if (e.template !== "sayIt") continue;
+        expect(e.host).toBe(e.prompt.conceptId === "animal.rabbit" ? "guide" : "cheerleader");
+      }
+    }
+  });
+
+  it("puts a sound-alike beside a word only when there is nothing else", () => {
+    // "gato" and "pato" in Spanish.
+    for (const seed of SEEDS) {
+      for (const e of play(bigFold, seed).exercises) {
+        if (!("choices" in e)) continue;
+        expect(e.choices.includes("animal.cat") && e.choices.includes("animal.duck")).toBe(false);
+      }
+    }
+  });
+
   it("explains itself when it can't build a lesson", () => {
     const mute: LanguagePack = structuredClone(pack("fr"));
-    delete mute.lexemes["animal.cat"]!.audio.guide;
+    delete mute.lexemes["animal.cat"]!.audio.chatterbox;
     expect(() => createSession(profile, first, mute)).toThrow(/no word or audio for "animal.cat"/);
     expect(() => createSession(profile, practice, pack("fr"))).toThrow(/at least 2 words/);
     const none: AgeBandProfile = { ...profile, allowedTemplates: ["meet"] };
@@ -355,9 +400,9 @@ describe("session", () => {
   it("throws a clear error when a pack lacks a lexeme or audio", () => {
     const ex = [Exercise.parse({ id: "b", template: "sayIt", targets: ["animal.cat"] })];
     const broken: LanguagePack = structuredClone(pack("fr"));
-    delete broken.lexemes["animal.cat"]!.audio.guide;
+    delete broken.lexemes["animal.cat"]!.audio.chatterbox;
     const lesson = { ...first, exercises: ex };
-    expect(() => createSession(profile, lesson, broken)).toThrow(/no audio for "guide"/);
+    expect(() => createSession(profile, lesson, broken)).toThrow(/no audio for the chatterbox/);
     delete broken.lexemes["animal.cat"];
     expect(() => createSession(profile, lesson, broken)).toThrow(/No "fr" lexeme for "animal.cat"/);
   });
@@ -392,17 +437,17 @@ describe("answers", () => {
     expect(r.next.progress[CAT]).toMatchObject({ step: 0 });
   });
 
-  it("whoSaidIt: two characters say different words, and one is right", () => {
-    const s = only("whoSaidIt", { speakers: ["guide", "cheerleader"] });
+  it("whoSaidIt: two chatterboxes say different words, and one is right", () => {
+    const s = only("whoSaidIt");
     const view = viewOf(s, "whoSaidIt");
-    expect(view.answer).toBe("guide");
-    expect(view.sayings.find((x) => x.character === "guide")!.word.conceptId).toBe(CAT);
-    expect(view.sayings.map((x) => x.word.audio).join()).toMatch(/cheerleader/);
-    const miss = answer(s, { type: "character", character: "cheerleader" }, NOW);
+    expect(view.sayings.map((x) => x.box)).toEqual(["left", "right"]);
+    expect(view.sayings.find((x) => x.box === view.answer)!.word.conceptId).toBe(CAT);
+    const other = view.answer === "left" ? "right" : "left";
+    const miss = answer(s, { type: "box", box: other }, NOW);
     expect(miss).toMatchObject({ feedback: "oops-retry", next: { current: { highlight: CAT } } });
-    const hit = answer(s, { type: "character", character: "guide" }, NOW);
+    const hit = answer(s, { type: "box", box: view.answer }, NOW);
     expect(hit.next.progress[CAT]!.step).toBe(1);
-    expect(() => only("whoSaidIt")).toThrow(/second speaker/);
+    expect(() => only("whoSaidIt", { distractors: [] })).toThrow(/second word/);
   });
 
   it("whatsMissing: only the missing word fits the gap", () => {
@@ -452,9 +497,8 @@ describe("answers", () => {
 
   it("rejects a choice that does not fit, and answers after completion", () => {
     for (const template of ["meet", ...MIXABLE] as const) {
-      const extra = template === "whoSaidIt" ? { speakers: ["guide", "cheerleader"] } : {};
       const wrong: Choice = template === "sayIt" ? { type: "next" } : { type: "say" };
-      expect(() => answer(only(template, extra), wrong, NOW)).toThrow(/does not fit/);
+      expect(() => answer(only(template), wrong, NOW)).toThrow(/does not fit/);
     }
     expect(() => answer(playPerfect(play(first)), { type: "say" }, NOW)).toThrow(
       /already complete/,

@@ -1,28 +1,30 @@
 import { PaperCharacter } from "@kids-lang/characters";
 import { dueWords } from "@kids-lang/engine";
-import { BigButton, colors, space } from "@kids-lang/ui";
+import { BigButton, NextBar, colors, space } from "@kids-lang/ui";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SMOOTH_FOLD, units } from "../content";
+import { COURSE, SMOOTH_FOLD, units } from "../content";
 import { ConceptArt, meaningOf } from "../content/art";
 import { learningFor, useActiveProfile, useApp } from "../lib/store";
 import { useNarrator } from "../lib/useNarrator";
 import { lessonStops } from "../map/geometry";
-import { ClosedTopic, OpenTopic } from "../map/TopicRegion";
+import { ClosedTopic, OpenTopic, regionHeight } from "../map/TopicRegion";
 
 /** Offer extra revision once this many words are ready to come back. */
 const SMOOTH_WHEN_DUE = 4;
 
-// Topics you can play come first, so the path never starts with a locked door.
-const TOPICS = [...units].sort((a, b) => Number(!a.lessons.length) - Number(!b.lessons.length));
-const OPEN = TOPICS[0]!;
+const FOLD_WATCH_MS = 2200;
+
+const topicOf = (lessonId: string | undefined) =>
+  units.findIndex((u) => u.lessons.some((l) => l.id === lessonId));
 
 /**
- * The map: one long sheet of paper, folded along its path. Finishing a lesson brings the child
- * back here with `crease` set, to make the next fold themselves.
+ * The map: one long sheet of paper, folded along its path. Topics come in the order children
+ * learn best, first words first. Finishing a lesson brings the child back here with `crease` set,
+ * to make the next fold themselves.
  */
 export default function World() {
   const { t } = useTranslation();
@@ -30,35 +32,44 @@ export default function World() {
   const { crease } = useLocalSearchParams<{ crease?: string }>();
   const profile = useActiveProfile();
   const captions = useApp((s) => s.captions);
+  const openAll = useApp((s) => s.openAll);
   const [made, setMade] = useState<string>();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const learning = learningFor(profile, profile?.lang);
-  const just = OPEN.lessons.findIndex((l) => l.id === crease);
-  const waiting =
-    just >= 0 && crease !== made && learning.completedLessons.includes(OPEN.lessons[just]!.id);
-  const line = waiting ? t("world.crease") : t("world.intro", { unit: t(`units.${OPEN.id}`) });
+  const done = learning.completedLessons;
+  const waiting = crease && crease !== made && done.includes(crease) ? crease : undefined;
+  const current = COURSE.find((id) => !done.includes(id));
+
+  // Where the child is on the path: the crease to make, the next lesson, or the end.
+  const at = waiting ?? current ?? COURSE.at(-1)!;
+  const topic = topicOf(at);
+  const step = units[topic]!.lessons.findIndex((l) => l.id === at);
+  const line = waiting
+    ? t("world.crease")
+    : t("world.intro", { unit: t(`units.${units[topic]!.id}`) });
   const tamu = useNarrator(line, "explorer");
 
-  // Keep the child's place on the path in view.
-  const next = OPEN.lessons.findIndex((l) => !learning.completedLessons.includes(l.id));
-  const place = waiting ? just + 0.5 : next === -1 ? OPEN.lessons.length : next;
   useEffect(() => {
-    const stops = lessonStops(OPEN.lessons.length, width);
-    const [a, b] = [stops[Math.floor(place)]!, stops[Math.ceil(place)]!];
-    const y = Math.max(0, (a.y + b.y) / 2 - height * 0.42);
-    const timer = setTimeout(() => scroll.current?.scrollTo({ y, animated: true }), 250);
+    const above = units.slice(0, topic).reduce((sum, u) => sum + regionHeight(u, width), 0);
+    const stops = lessonStops(units[topic]!.lessons.length, width);
+    const stop = waiting ? (stops[step]!.y + stops[step + 1]!.y) / 2 : stops[step]!.y;
+    const y = Math.max(0, above + stop - height * 0.4);
+    // After a crease, stay to watch the paper fold before moving on.
+    const pause = made && !waiting ? FOLD_WATCH_MS : 250;
+    const timer = setTimeout(() => scroll.current?.scrollTo({ y, animated: true }), pause);
     return () => clearTimeout(timer);
-  }, [place, width, height]);
+  }, [topic, step, waiting, made, width, height]);
 
   if (!profile) return <Redirect href="/" />;
   if (!profile.lang) return <Redirect href="/language" />;
   const due = dueWords(learning.progress, Date.now());
   const play = (lessonId: string) =>
     router.push({ pathname: "/lesson/[lessonId]", params: { lessonId } });
+  const onCreased = () => setMade(waiting);
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={styles.safe}>
       <View style={styles.top}>
         <BigButton onPress={() => router.dismissTo("/")} label={t("world.home")} size={64}>
           <PaperCharacter
@@ -94,16 +105,18 @@ export default function World() {
         </View>
       </View>
       <ScrollView ref={scroll} scrollEnabled={!waiting} testID="map">
-        {TOPICS.map((unit, i) =>
-          unit === OPEN && unit.lessons.length ? (
+        {units.map((unit, i) =>
+          unit.lessons.length ? (
             <OpenTopic
               key={unit.id}
               unit={unit}
               width={width}
-              completed={learning.completedLessons}
-              pending={waiting ? { lesson: just, onCreased: () => setMade(crease) } : undefined}
-              greeting={captions ? line : undefined}
-              tamu={tamu}
+              completed={done}
+              current={current}
+              openAll={openAll}
+              pending={waiting && i === topic ? { lesson: step, onCreased } : undefined}
+              greeting={captions && i === topic ? line : undefined}
+              tamu={i === topic ? tamu : undefined}
               onPlay={play}
             />
           ) : (
@@ -111,6 +124,25 @@ export default function World() {
           ),
         )}
       </ScrollView>
+      <View style={styles.foot}>
+        {waiting ? (
+          <NextBar
+            onPress={onCreased}
+            label={t("world.makeCrease")}
+            showLabel={captions}
+            testID="make-crease"
+          />
+        ) : (
+          current && (
+            <NextBar
+              onPress={() => play(current)}
+              label={t("world.play", { number: step + 1 })}
+              showLabel={captions}
+              testID="play-next"
+            />
+          )
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -126,6 +158,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderColor: colors.ink,
     zIndex: 1,
+    backgroundColor: colors.paper,
+  },
+  foot: {
+    paddingHorizontal: space.md,
+    paddingTop: space.sm,
+    borderTopWidth: 2,
+    borderColor: colors.ink,
     backgroundColor: colors.paper,
   },
   smooth: { flexDirection: "row", gap: space.xs },

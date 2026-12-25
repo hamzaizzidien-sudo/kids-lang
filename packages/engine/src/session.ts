@@ -18,6 +18,8 @@ export interface SessionOptions {
   now?: number;
   /** Words taught in earlier lessons, for choices and revision. */
   met?: readonly ConceptId[];
+  /** Words that are things people say, which some activities don't suit. */
+  sayings?: ReadonlySet<ConceptId>;
   /** The activity that opened the last lesson (Session.opener), so this one opens differently. */
   lastOpener?: ExerciseTemplate;
 }
@@ -80,7 +82,7 @@ export function createSession(
         pack,
         profile,
         progress,
-        { met: options.met ?? [], lastOpener: options.lastOpener, now },
+        { met: options.met ?? [], sayings: options.sayings, lastOpener: options.lastOpener, now },
         rng,
       );
   const views = planned.map(({ ex, review }) => ({
@@ -159,8 +161,8 @@ export function answer(session: Session, choice: Choice, now: number = Date.now(
     }
 
     case "whoSaidIt": {
-      if (choice.type !== "character") throw wrongChoice(view.template, choice);
-      const correct = choice.character === view.answer;
+      if (choice.type !== "box") throw wrongChoice(view.template, choice);
+      const correct = choice.box === view.answer;
       const scored = score(session, view.picture, correct, now);
       return correct
         ? { correct, feedback: "celebrate", next: advance(scored) }

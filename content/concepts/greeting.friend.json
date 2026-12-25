@@ -1,0 +1,8 @@
+{
+  "id": "greeting.friend",
+  "gloss": {
+    "en-GB": "friend"
+  },
+  "art": "art/placeholder_greeting.friend.svg",
+  "tags": ["greeting"]
+}

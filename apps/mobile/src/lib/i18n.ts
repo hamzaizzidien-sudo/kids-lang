@@ -13,6 +13,8 @@ export const enGB = {
     soon: "Coming soon",
     home: "Back to players",
     smooth: "Smooth the fold",
+    play: "Play lesson {{number}}",
+    makeCrease: "Make the crease",
     crease: "Run your finger along the line to make the crease!",
   },
   units: {
@@ -29,6 +31,10 @@ export const enGB = {
   },
   lesson: {
     meet: "Look! This is…",
+    meetSaying: "This is how we say…",
+    findSaying: "Who is saying…",
+    next: "Next",
+    finish: "Finish",
     listenTap: "Can you find…",
     shadowMatch: "Whose shadow is this? Find…",
     hideAndSeek: "Somebody is hiding! Where is…",
@@ -36,7 +42,6 @@ export const enGB = {
     whatsMissingLook: "Look carefully! One is folding away.",
     whatsMissing: "What's missing? Find its word!",
     paperPairs: "Find the word and the picture that match!",
-    next: "Carry on",
     dragMatch: "Listen, and drag each word to its picture!",
     sayIt: "Can you say…",
     sayItTurn: "Your turn! Tap the microphone and say it.",
@@ -47,6 +52,7 @@ export const enGB = {
   reward: {
     sticker: "You earned a sticker!",
     goodbye: "Bye bye! See you soon!",
+    next: "Next",
     home: "Back to the map",
   },
   parent: {
@@ -64,6 +70,9 @@ export const enGB = {
     resetProgress: "Reset progress",
     cast: "Cast gallery (dev)",
     done: "Done",
+    openAllOn: "All lessons open: on",
+    openAllOff: "All lessons open: off",
+    openAllHint: "Lessons normally open one at a time, in order. Open them all to look around.",
     captionsOn: "Words on screen: on",
     captionsOff: "Words on screen: off",
     captionsHint: "Shows what the characters say, so a grown-up can read along and help.",

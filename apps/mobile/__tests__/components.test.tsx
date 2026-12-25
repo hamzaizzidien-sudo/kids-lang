@@ -95,11 +95,9 @@ describe("DragMatch", () => {
 });
 
 describe("new activities", () => {
-  it("Meet shows one word and carries on when asked", async () => {
-    const onNext = jest.fn();
-    await render(<Meet {...common} state={show("meet")} onNext={onNext} />);
-    await fireEvent.press(screen.getByTestId("next"));
-    expect(onNext).toHaveBeenCalled();
+  it("Meet shows one word on its own", async () => {
+    await render(<Meet {...common} state={show("meet")} />);
+    expect(screen.queryByTestId(/choice/)).toBeNull();
   });
 
   it("Shadow match never names the shadows", async () => {
@@ -114,14 +112,13 @@ describe("new activities", () => {
     expect(onTap).toHaveBeenCalledWith("animal.dog");
   });
 
-  it("Who said it? hands over both speakers and reports the one picked", async () => {
+  it("Who said it? hands over both chatterboxes and reports the one picked", async () => {
     const onPick = jest.fn();
-    const cast = new Map();
-    const state = show("whoSaidIt", { speakers: ["guide", "cheerleader"] });
-    await render(<WhoSaidIt {...common} state={state} cast={cast} onPick={onPick} />);
-    expect([...cast.keys()].sort()).toEqual(["cheerleader", "guide"]);
-    await fireEvent.press(screen.getByTestId("speaker-cheerleader"));
-    expect(onPick).toHaveBeenCalledWith("cheerleader");
+    const boxes = new Map();
+    await render(<WhoSaidIt {...common} state={show("whoSaidIt")} boxes={boxes} onPick={onPick} />);
+    expect([...boxes.keys()].sort()).toEqual(["left", "right"]);
+    await fireEvent.press(screen.getByTestId("box-right"));
+    expect(onPick).toHaveBeenCalledWith("right");
   });
 
   it("What's missing? opens the gap only once the picture has folded away", async () => {

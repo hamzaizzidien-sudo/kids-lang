@@ -3,6 +3,6 @@
   "unitId": "animals",
   "level": 1,
   "kind": "new",
-  "teaches": ["animal.cat", "animal.dog"],
+  "teaches": ["animal.cat", "animal.fish"],
   "estimatedMinutes": 5
 }

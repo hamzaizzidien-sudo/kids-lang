@@ -1,6 +1,7 @@
 import { createSession, type Progress } from "@kids-lang/engine";
 import { validateContent, hasErrors } from "@kids-lang/content-schema";
 import {
+  COURSE,
   SMOOTH_FOLD,
   paperArt,
   concepts,
@@ -10,6 +11,7 @@ import {
   manifest,
   packs,
   profiles,
+  sayings,
   units,
   wordsBefore,
 } from "../src/content";
@@ -40,9 +42,14 @@ describe("bundled content", () => {
   it("knows which words come before each lesson", () => {
     const at = (id: string) => wordsBefore(lessons.get(id)!);
     expect(at("animals-1-1")).toEqual([]);
-    expect(at("animals-1-3")).toEqual(["animal.cat", "animal.dog", "animal.fish", "animal.bird"]);
+    expect(at("animals-1-3")).toEqual(["animal.cat", "animal.fish", "animal.dog", "animal.bird"]);
     expect(at("animals-1-8")).toHaveLength(10);
     expect(wordsBefore(SMOOTH_FOLD)).toEqual([]);
+  });
+
+  it("runs the course in order: Hello, Family, then Animals", () => {
+    expect(COURSE).toHaveLength(24);
+    expect([0, 8, 16].map((i) => COURSE[i])).toEqual(["hello-1-1", "family-1-1", "animals-1-1"]);
   });
 
   // Acceptance: every lesson can be built in any language by switching only the pack.
@@ -53,6 +60,7 @@ describe("bundled content", () => {
     for (const lesson of [...lessons.values(), SMOOTH_FOLD]) {
       const s = createSession(getProfile("3-5"), lesson, getPack(lang), met, {
         met: wordsBefore(lesson),
+        sayings,
       });
       expect(s.exercises).toHaveLength(5 + lesson.teaches.length);
       expect(s.exercises.some((e) => e.review)).toBe(true);

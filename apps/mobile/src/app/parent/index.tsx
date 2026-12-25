@@ -11,7 +11,7 @@ import { useApp } from "../../lib/store";
 export default function ParentSettings() {
   const { t } = useTranslation();
   const { profiles, activeId, selectProfile, setLanguage, removeProfile, resetProgress } = useApp();
-  const { captions, setCaptions } = useApp();
+  const { captions, setCaptions, openAll, setOpenAll } = useApp();
 
   return (
     <Screen>
@@ -64,6 +64,14 @@ export default function ParentSettings() {
           testID="captions"
         />
         <Text style={styles.hint}>{t("parent.captionsHint")}</Text>
+        <BigButton
+          onPress={() => setOpenAll(!openAll)}
+          label={t(openAll ? "parent.openAllOn" : "parent.openAllOff")}
+          size={64}
+          color={openAll ? colors.leaf : colors.card}
+          testID="open-all"
+        />
+        <Text style={styles.hint}>{t("parent.openAllHint")}</Text>
         <BigButton
           onPress={() => router.push("/parent/add-profile")}
           label={t("parent.addPlayer")}

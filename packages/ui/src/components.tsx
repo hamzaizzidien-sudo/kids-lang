@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import { NextIcon } from "./icons";
 import { colors, fonts, minTouch, paperShadow, radius, space } from "./tokens";
 
 /** A flat paper card with a hard offset shadow. */
@@ -109,6 +110,58 @@ export function BigButton({
         <View style={styles.center}>{children ?? <Text style={styles.label}>{label}</Text>}</View>
       </PaperCard>
     </Pressable>
+  );
+}
+
+/**
+ * The way on, always at the foot of the screen, full width and the same green. It keeps its space
+ * while there's nothing to move on to, so the screen never jumps.
+ */
+export function NextBar({
+  onPress,
+  label,
+  showLabel = true,
+  visible = true,
+  disabled,
+  testID = "next",
+}: {
+  onPress: () => void;
+  label: string;
+  /** Write the label out, for a grown-up. The arrow is always there. */
+  showLabel?: boolean;
+  visible?: boolean;
+  disabled?: boolean;
+  testID?: string;
+}) {
+  const nudge = useSharedValue(0);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!visible || reduce) return;
+    const there = withTiming(7, { duration: 420 });
+    nudge.value = withRepeat(withSequence(there, withTiming(0, { duration: 420 })), -1);
+    return () => cancelAnimation(nudge);
+  }, [visible, reduce, nudge]);
+  const arrow = useAnimatedStyle(() => ({ transform: [{ translateX: nudge.value }] }));
+  return (
+    <View style={styles.nextBar}>
+      {visible && (
+        <BigButton
+          onPress={onPress}
+          disabled={disabled}
+          label={label}
+          size={76}
+          color={colors.go}
+          testID={testID}
+        >
+          <View style={styles.nextInside}>
+            {showLabel && <Text style={styles.nextLabel}>{label}</Text>}
+            <Animated.View style={arrow}>
+              <NextIcon size={44} color={colors.card} />
+            </Animated.View>
+          </View>
+        </BigButton>
+      )}
+    </View>
   );
 }
 
@@ -267,6 +320,9 @@ export function TargetText({
 }
 
 const styles = StyleSheet.create({
+  nextBar: { height: 84, width: "100%", maxWidth: 520, alignSelf: "center" },
+  nextInside: { flexDirection: "row", alignItems: "center", gap: space.md },
+  nextLabel: { fontFamily: fonts.latin, fontSize: 28, lineHeight: 38, color: colors.card },
   bubbleBeside: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
   bubbleAbove: { flexDirection: "column-reverse", alignItems: "center" },
   foldBeside: { marginRight: -3, marginLeft: -8, zIndex: 1 },

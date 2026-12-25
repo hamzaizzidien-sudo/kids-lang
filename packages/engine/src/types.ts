@@ -12,7 +12,7 @@ export class EngineError extends Error {
 /** One word in the target language, ready to show and play. */
 export interface WordView {
   conceptId: ConceptId;
-  /** Audio ref (content-root relative) spoken by the exercise's speaker. */
+  /** Audio ref (content-root relative), in the chatterbox's voice. */
   audio: string;
   /** Only present when the age band shows text. */
   text?: string;
@@ -22,7 +22,8 @@ export interface WordView {
 interface BaseView {
   exerciseId: string;
   template: ExerciseTemplate;
-  speaker: CharacterId;
+  /** The character giving the instruction, in the child's own language. */
+  host: CharacterId;
   /** From the target pack: render target-language text in this direction. */
   direction: LanguagePack["direction"];
   /** True when the engine mixed this exercise in as spaced-repetition review. */
@@ -76,12 +77,14 @@ export interface HideAndSeekView extends BaseView {
   answer: ConceptId;
 }
 
-/** Two characters each say a word; tap the one who named the picture. */
+/** Two chatterboxes each say a word; tap the one that named the picture. */
+export type Side = "left" | "right";
+
 export interface WhoSaidItView extends BaseView {
   template: "whoSaidIt";
   picture: ConceptId;
-  sayings: Array<{ character: CharacterId; word: WordView }>;
-  answer: CharacterId;
+  sayings: Array<{ box: Side; word: WordView }>;
+  answer: Side;
 }
 
 /** One picture folds away; put the right spoken word in the gap. */
@@ -118,7 +121,7 @@ export type ExerciseView =
 
 export type Choice =
   | { type: "next" }
-  | { type: "character"; character: CharacterId }
+  | { type: "box"; box: Side }
   | { type: "pair"; keys: readonly [string, string] }
   | { type: "tap"; conceptId: ConceptId }
   | { type: "drop"; word: ConceptId; picture: ConceptId }
