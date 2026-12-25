@@ -5,12 +5,12 @@ import {
   type ChatterboxController,
 } from "@kids-lang/characters";
 import { SPECIES, type CharacterId, type ConceptId } from "@kids-lang/content-schema";
-import { castFor } from "@kids-lang/engine";
+import { castFor, stickerState } from "@kids-lang/engine";
 import { NextBar, SpeechBubble, SpokenLine, TargetText, colors, space } from "@kids-lang/ui";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import { findLesson, getPack, wordsBefore } from "../content";
 import { ConceptPicture, meaningOf } from "../content/art";
@@ -18,23 +18,30 @@ import { audio, lineRef } from "../lib/audio";
 import { Confetti } from "../lib/Confetti";
 import { Fit } from "../lib/Fit";
 import { Screen } from "../lib/Screen";
-import { useActiveProfile, useApp } from "../lib/store";
+import { learningFor, useActiveProfile, useApp } from "../lib/store";
 import { CARD_GAP, useCardSize } from "../lib/useCardSize";
+import { lookOf } from "../map/scenery";
+import { PAGES } from "../rewards/badges";
+import { WordSticker } from "../rewards/Sticker";
 
 const CHEERERS: CharacterId[] = ["cheerleader", "silly", "explorer", "calm"];
-type Params = { lesson?: string; sticker?: string; crease?: string };
+/** When the sticker lands on its page. */
+const STICK_MS = 1500;
+type Params = { lesson?: string; stickers?: string; crease?: string };
 
 /**
- * End of lesson: a sticker, then everyone celebrates what the child can now say. After it come the
+ * End of lesson: stickers for the album, then everyone celebrates what the child can now say. After it come the
  * stars and the paper chain (earned.tsx).
  */
 export default function Reward() {
   // `crease` is only set the first time a lesson is finished.
-  const { lesson, sticker, crease } = useLocalSearchParams<Params>();
+  const { lesson, stickers, crease } = useLocalSearchParams<Params>();
   const profile = useActiveProfile();
-  const [party, setParty] = useState(!sticker);
+  const [party, setParty] = useState(!stickers);
   const onNext = () => router.replace({ pathname: "/earned", params: { crease } });
-  if (!party && sticker) return <Sticker conceptId={sticker} onNext={() => setParty(true)} />;
+  if (!party && stickers) {
+    return <Stickers fresh={stickers.split(",")} onNext={() => setParty(true)} />;
+  }
   return <Party words={wordsOf(lesson)} lang={profile?.lang} onNext={onNext} />;
 }
 
@@ -45,21 +52,35 @@ function wordsOf(lessonId = ""): ConceptId[] {
   return lesson.teaches.length ? lesson.teaches.slice(0, 3) : wordsBefore(lesson).slice(-3);
 }
 
-function Sticker({ conceptId, onNext }: { conceptId: ConceptId; onNext: () => void }) {
+/** The new stickers go straight into the album, on their own page. */
+function Stickers({ fresh, onNext }: { fresh: ConceptId[]; onNext: () => void }) {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const captions = useApp((s) => s.captions);
+  const profile = useActiveProfile();
+  const { stickers } = learningFor(profile, profile?.lang);
   const zuzu = useRef<CharacterController>(null);
-  // Zuzu the rabbit steps aside if the sticker is a rabbit.
-  const cheer = castFor(["cheerleader", "explorer"], [conceptId]);
+  const page = PAGES.find((p) => p.words.includes(fresh[0]!));
+  const words = page?.words ?? fresh;
+  // Zuzu the rabbit steps aside if there's a rabbit on the page.
+  const cheer = castFor(["cheerleader", "explorer"], words);
+  const shiny = stickerState(stickers, fresh[0]!) === "shiny";
+  const line = t(shiny ? "reward.shiny" : fresh.length > 1 ? "reward.stickers" : "reward.sticker");
+  const inside = Math.min(width - space.md * 2, 400);
+  const size = (inside - space.sm * 6) / 5;
 
   useEffect(() => {
     audio.effect("sticker");
+    const stick = setTimeout(() => audio.effect("match"), STICK_MS);
     const timer = setTimeout(() => {
       void zuzu.current?.celebrate();
-      void zuzu.current?.talk(lineRef(t("reward.sticker"), cheer));
+      void zuzu.current?.talk(lineRef(line, cheer));
     }, 900);
-    return () => clearTimeout(timer);
-  }, [cheer, t]);
+    return () => {
+      clearTimeout(stick);
+      clearTimeout(timer);
+    };
+  }, [cheer, line]);
 
   return (
     <Screen>
@@ -67,13 +88,38 @@ function Sticker({ conceptId, onNext }: { conceptId: ConceptId; onNext: () => vo
         <View style={styles.middle}>
           {captions && (
             <SpeechBubble below>
-              <SpokenLine size={22}>{t("reward.sticker")}</SpokenLine>
+              <SpokenLine size={22}>{line}</SpokenLine>
             </SpeechBubble>
           )}
-          <PaperCharacter ref={zuzu} character={cheer} mood="celebrating" size={170} />
-          <Animated.View entering={ZoomIn.springify()}>
-            <ConceptPicture conceptId={conceptId} size={170} color={colors.gold} />
-          </Animated.View>
+          <PaperCharacter ref={zuzu} character={cheer} mood="celebrating" size={130} />
+          <View style={styles.words}>
+            {fresh.map((id, i) => (
+              <Animated.View key={id} entering={ZoomIn.delay(i * 200).springify()}>
+                <WordSticker id={id} state={shiny ? "shiny" : "plain"} size={132} moving />
+              </Animated.View>
+            ))}
+          </View>
+          <View
+            style={[
+              styles.page,
+              { width: inside, backgroundColor: lookOf(page?.unit.id ?? "").papers[0] },
+            ]}
+          >
+            {words.map((id) => (
+              <View key={id} testID={`slot-${id}`}>
+                {fresh.includes(id) && (
+                  <View style={styles.under}>
+                    <WordSticker id={id} state={shiny ? "plain" : "none"} size={size} />
+                  </View>
+                )}
+                <Animated.View
+                  entering={fresh.includes(id) ? ZoomIn.delay(STICK_MS).duration(320) : undefined}
+                >
+                  <WordSticker id={id} state={stickerState(stickers, id)} size={size} />
+                </Animated.View>
+              </View>
+            ))}
+          </View>
         </View>
       </Fit>
       <NextBar
@@ -197,6 +243,17 @@ function Party({ words, lang, onNext }: { words: ConceptId[]; lang?: string; onN
 }
 
 const styles = StyleSheet.create({
+  page: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: space.sm,
+    paddingVertical: space.sm,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.ink,
+  },
+  under: { position: "absolute" },
   middle: { alignItems: "center", justifyContent: "center", gap: space.md },
   crowd: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center" },
   words: { flexDirection: "row", justifyContent: "center", gap: CARD_GAP },

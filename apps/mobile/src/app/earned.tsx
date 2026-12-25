@@ -18,13 +18,15 @@ import { Fit } from "../lib/Fit";
 import { Screen } from "../lib/Screen";
 import { hasReward, useActiveProfile, useApp } from "../lib/store";
 import { CLIP, MISSION_ART, STAR } from "../rewards/art";
+import { BadgeSticker } from "../rewards/Sticker";
 import { ItemArt, LINKS_PER_CLIP, PaperChain, StarCount } from "../rewards/pieces";
 
 /** The best news, in one line. */
 function newsFor(rewards: Rewards, earned: EarnedRewards, rest: boolean): string {
   if (rest) return "stars.rest";
+  if (earned.special) return "chain.special";
+  if (earned.badges.length) return "reward.badge";
   if (earned.link) {
-    if (earned.special) return "chain.special";
     if (rewards.chain.links === 1 && rewards.chain.finished.length) return "chain.fresh";
     if (earned.held) return "chain.held";
     return earned.clip ? "chain.clip" : "chain.link";
@@ -50,7 +52,7 @@ export default function Earned() {
   const line = t(newsFor(rewards, earned, rest));
   // Stars stop after a few lessons, and Mina is the one to say so.
   const speaker = rest ? "calm" : "cheerleader";
-  const nothing = !stars && !earned.link && !rest;
+  const nothing = !stars && !earned.link && !earned.badges.length && !rest;
 
   useEffect(() => {
     if (nothing) return;
@@ -126,9 +128,12 @@ export default function Earned() {
               </View>
             </View>
           )}
-          {earned.special && (
-            <Animated.View entering={ZoomIn.delay(1200)}>
-              <ItemArt item={earned.special} size={84} />
+          {(earned.special || earned.badges.length > 0) && (
+            <Animated.View entering={ZoomIn.delay(1200)} style={styles.row}>
+              {earned.special && <ItemArt item={earned.special} size={84} />}
+              {earned.badges.map((id) => (
+                <BadgeSticker key={id} id={id} has size={84} />
+              ))}
             </Animated.View>
           )}
           <StarCount stars={rewards.stars} />

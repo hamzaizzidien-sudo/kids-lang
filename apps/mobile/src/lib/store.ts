@@ -7,6 +7,7 @@ import type {
 } from "@kids-lang/content-schema";
 import {
   NEW_REWARDS,
+  addBadges,
   buy,
   dayOf,
   openBox,
@@ -19,6 +20,7 @@ import {
   type Rewards,
 } from "@kids-lang/engine";
 import { getProfile } from "../content";
+import { badgesFor, taughtIn } from "../rewards/badges";
 import { storage } from "./storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -63,7 +65,7 @@ export interface LessonResult extends Pick<LessonDone, "bigFold" | "firstTimeAt"
   /** Absent for "smooth the fold" revision, which isn't on the path. */
   lessonId?: string;
   progress: Progress;
-  sticker?: ConceptId;
+  stickers: readonly ConceptId[];
   opener?: ExerciseTemplate;
 }
 
@@ -127,31 +129,27 @@ export const useApp = create<AppState>()(
       setLanguage(lang) {
         updateActive(set, get, (p) => ({ ...p, lang }));
       },
-      finishLesson({ lessonId, progress, sticker, opener, ...played }) {
+      finishLesson({ lessonId, progress, stickers, opener, ...played }) {
         updateActive(set, get, (p) => {
           if (!p.lang) return p;
           const cur = p.learning[p.lang] ?? NO_LEARNING;
-          return {
-            ...p,
-            rewards: rewardLesson(p.rewards, {
-              ...played,
-              profile: getProfile(p.ageBand),
-              day: dayOf(Date.now()),
-              child: p.id,
-            }),
-            learning: {
-              ...p.learning,
-              [p.lang]: {
-                progress,
-                completedLessons:
-                  !lessonId || cur.completedLessons.includes(lessonId)
-                    ? cur.completedLessons
-                    : [...cur.completedLessons, lessonId],
-                stickers: sticker ? [...cur.stickers, sticker] : cur.stickers,
-                lastOpener: opener ?? cur.lastOpener,
-              },
+          const learning = {
+            ...p.learning,
+            [p.lang]: {
+              progress,
+              completedLessons:
+                !lessonId || cur.completedLessons.includes(lessonId)
+                  ? cur.completedLessons
+                  : [...cur.completedLessons, lessonId],
+              stickers: [...cur.stickers, ...stickers],
+              lastOpener: opener ?? cur.lastOpener,
             },
           };
+          const profile = getProfile(p.ageBand);
+          const day = dayOf(Date.now());
+          const rewards = rewardLesson(p.rewards, { ...played, profile, day, child: p.id });
+          const badges = profile.rewards.includes("stickers") ? badgesFor(learning, rewards) : [];
+          return { ...p, learning, rewards: addBadges(rewards, badges) };
         });
       },
       finishGame(rounds) {
@@ -180,17 +178,29 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "kids-lang",
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => storage),
       // Version 1 was the first prototype: its lessons and scores no longer exist, so keep the
-      // players and start their learning afresh. Version 2 had no rewards.
+      // players and start their learning afresh. Version 2 had no rewards,
+      // and version 3 no album: every word already taught gets its sticker.
       migrate: (saved, version) => {
         const state = saved as AppState;
-        const profiles = state.profiles.map((p) => ({
-          ...p,
-          ...NEW_START,
-          learning: version < 2 ? {} : p.learning,
-        }));
+        const profiles = state.profiles.map((p) => {
+          const learning = version < 2 ? {} : p.learning;
+          for (const [lang, was] of Object.entries(learning)) {
+            const missing = taughtIn(was.completedLessons).filter((w) => !was.stickers.includes(w));
+            learning[lang] = { ...was, stickers: [...was.stickers, ...missing] };
+          }
+          // An old "earned" is only about a lesson that's over.
+          const { earned, badges } = NEW_REWARDS;
+          const rewards = version < 3 ? NEW_REWARDS : { ...p.rewards, earned, badges };
+          return {
+            ...p,
+            world: version < 3 ? NEW_START.world : p.world,
+            learning,
+            rewards: { ...rewards, badges: badgesFor(learning, rewards) },
+          };
+        });
         return { ...state, profiles };
       },
     },

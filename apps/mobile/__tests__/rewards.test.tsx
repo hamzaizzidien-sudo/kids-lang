@@ -3,12 +3,14 @@ import {
   MISSION_GOALS,
   NEW_REWARDS,
   createSession,
+  isKnown,
   dayOf,
   tallyOf,
   type Rewards,
 } from "@kids-lang/engine";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
+import Album from "../src/app/album";
 import Earned from "../src/app/earned";
 import GiftScreen from "../src/app/gift";
 import Missions from "../src/app/missions";
@@ -17,6 +19,7 @@ import { COURSE, findLesson, getPack, getProfile, sayings, wordsBefore } from ".
 import "../src/lib/i18n";
 import { enGB } from "../src/lib/strings";
 import { useApp } from "../src/lib/store";
+import { BADGES, PAGES, badgesFor } from "../src/rewards/badges";
 import { PATTERNS, SHOP, isPaper, pieceArt } from "../src/rewards/art";
 
 jest.mock("expo-router", () => ({
@@ -130,5 +133,47 @@ describe("rewards", () => {
     await fireEvent.press(screen.getByTestId("mission-say"));
     await fireEvent.press(screen.getByTestId("missions-next"));
     expect(router.dismissTo).toHaveBeenCalledWith("/world");
+  });
+
+  it("can fill every page of the album from the lessons alone, and keeps special stickers", () => {
+    let stickers: string[] = [];
+    for (const id of COURSE) {
+      const lesson = findLesson(id)!;
+      const options = { seed: 2, met: wordsBefore(lesson), sayings, stickers };
+      const s = createSession(getProfile("3-5"), lesson, getPack("fr"), {}, options);
+      expect(s.reward.stickers.length).toBeGreaterThan(0);
+      stickers = [...stickers, ...s.reward.stickers];
+    }
+    for (const { words } of PAGES) expect(words.filter((w) => !stickers.includes(w))).toEqual([]);
+
+    const known = { step: 3, dueDay: 0, activities: [] };
+    const progress = Object.fromEntries(PAGES[0]!.words.slice(0, 5).map((w) => [w, known]));
+    expect(isKnown(progress, PAGES[0]!.words[0]!)).toBe(true);
+    const fr = { progress, completedLessons: COURSE.slice(0, 8), stickers };
+    const topic = `topic.${PAGES[0]!.unit.id}`;
+    expect(badgesFor({ fr }, NEW_REWARDS)).toEqual([topic, "words.5"]);
+    // Forgetting words later takes nothing away.
+    const kept = { ...NEW_REWARDS, badges: ["words.5"] };
+    expect(badgesFor({}, kept)).toEqual(["words.5"]);
+  });
+
+  it("turns the album's pages, and shows a sticker's word when it's tapped", async () => {
+    await start({ badges: ["chain.7"] });
+    const [first] = PAGES;
+    await act(() => {
+      useApp.getState().setLanguage("tr");
+      const stickers = [first!.words[0]!];
+      useApp.getState().finishLesson({ progress: {}, bigFold: false, exercises: [], stickers });
+    });
+    await render(<Album />);
+    await fireEvent.press(screen.getByTestId(`sticker-${first!.words[1]}`));
+    expect(screen.queryByTestId("chosen")).toBeNull();
+    await fireEvent.press(screen.getByTestId(`sticker-${first!.words[0]}`));
+    expect(screen.getByTestId("chosen")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("page-back"));
+    for (const id of BADGES) expect(screen.getByTestId(`badge-${id}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("badge-chain.7"));
+    await fireEvent.press(screen.getByTestId("page-next"));
+    expect(screen.getByTestId(`sticker-${first!.words[0]}`)).toBeTruthy();
   });
 });

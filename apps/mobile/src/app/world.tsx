@@ -1,18 +1,17 @@
 import { PaperCharacter } from "@kids-lang/characters";
 import { dayOf, dueWords, missionDone, todayFor } from "@kids-lang/engine";
-import { BigButton, NextBar, colors, space } from "@kids-lang/ui";
+import { BigButton, NextBar, colors, fonts, space } from "@kids-lang/ui";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COURSE, SMOOTH_FOLD, units } from "../content";
-import { ConceptArt, PaperArt, meaningOf } from "../content/art";
+import { ConceptArt, PaperArt } from "../content/art";
 import { hasReward, learningFor, useActiveProfile, useApp } from "../lib/store";
 import { useNarrator } from "../lib/useNarrator";
 import { lessonStops } from "../map/geometry";
-import { MISSION_ART, boxFacets } from "../rewards/art";
-import { StarCount } from "../rewards/pieces";
+import { ALBUM, MISSION_ART, STAR, boxFacets } from "../rewards/art";
 import { ClosedTopic, OpenTopic, regionHeight } from "../map/TopicRegion";
 
 /** Offer extra revision once this many words are ready to come back. */
@@ -105,63 +104,69 @@ export default function World() {
             size={64}
             testID="to-my-world"
           >
-            <StarCount stars={profile.rewards.stars} size={34} />
+            <PaperArt facets={STAR} size={34} />
+            <Text style={styles.stars} testID="stars">
+              {profile.rewards.stars}
+            </Text>
           </BigButton>
         )}
-        {/* A box that was left unopened waits here. */}
-        {profile.rewards.boxes > 0 && !waiting && (
+        {hasReward(profile, "stickers") && (
           <BigButton
-            onPress={() => router.push("/gift")}
-            label={t("box.pick")}
+            onPress={() => router.push("/album")}
+            label={t("album.title")}
             size={64}
-            testID="to-gift"
+            testID="to-album"
           >
-            <PaperArt facets={boxFacets(0)} size={44} />
+            <PaperArt facets={ALBUM} size={46} />
           </BigButton>
         )}
-        {due.length >= SMOOTH_WHEN_DUE && !waiting && !profile.rewards.boxes && (
-          <BigButton
-            onPress={() => play(SMOOTH_FOLD.id)}
-            label={t("world.smooth")}
-            size={64}
-            color={colors.leaf}
-            testID="smooth-the-fold"
-          >
-            <ConceptArt conceptId={due[0]!} size={42} />
-          </BigButton>
-        )}
-        <View
-          style={styles.stickers}
-          accessibilityLabel={learning.stickers.map(meaningOf).join(", ")}
-        >
-          {learning.stickers
-            .slice(-4)
-            .reverse()
-            .map((s, i) => (
-              <ConceptArt key={`${s}${i}`} conceptId={s} size={32} />
-            ))}
+      </View>
+      <View style={styles.map}>
+        <ScrollView ref={scroll} scrollEnabled={!waiting} testID="map">
+          {units.map((unit, i) =>
+            unit.lessons.length ? (
+              <OpenTopic
+                key={unit.id}
+                unit={unit}
+                width={width}
+                completed={done}
+                current={current}
+                openAll={openAll}
+                pending={waiting && i === topic ? { lesson: step, onCreased } : undefined}
+                greeting={captions && i === topic ? line : undefined}
+                tamu={i === topic ? tamu : undefined}
+                onPlay={play}
+              />
+            ) : (
+              <ClosedTopic key={unit.id} unit={unit} width={width} seed={i} />
+            ),
+          )}
+        </ScrollView>
+        <View style={styles.extras} pointerEvents="box-none">
+          {/* A box that was left unopened waits here. */}
+          {profile.rewards.boxes > 0 && !waiting && (
+            <BigButton
+              onPress={() => router.push("/gift")}
+              label={t("box.pick")}
+              size={64}
+              testID="to-gift"
+            >
+              <PaperArt facets={boxFacets(0)} size={44} />
+            </BigButton>
+          )}
+          {due.length >= SMOOTH_WHEN_DUE && !waiting && !profile.rewards.boxes && (
+            <BigButton
+              onPress={() => play(SMOOTH_FOLD.id)}
+              label={t("world.smooth")}
+              size={64}
+              color={colors.leaf}
+              testID="smooth-the-fold"
+            >
+              <ConceptArt conceptId={due[0]!} size={42} />
+            </BigButton>
+          )}
         </View>
       </View>
-      <ScrollView ref={scroll} scrollEnabled={!waiting} testID="map">
-        {units.map((unit, i) =>
-          unit.lessons.length ? (
-            <OpenTopic
-              key={unit.id}
-              unit={unit}
-              width={width}
-              completed={done}
-              current={current}
-              openAll={openAll}
-              pending={waiting && i === topic ? { lesson: step, onCreased } : undefined}
-              greeting={captions && i === topic ? line : undefined}
-              tamu={i === topic ? tamu : undefined}
-              onPlay={play}
-            />
-          ) : (
-            <ClosedTopic key={unit.id} unit={unit} width={width} seed={i} />
-          ),
-        )}
-      </ScrollView>
       <View style={styles.foot}>
         {waiting ? (
           <NextBar
@@ -187,10 +192,11 @@ export default function World() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
+  map: { flex: 1 },
   top: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.sm + 2,
+    justifyContent: "space-between",
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderBottomWidth: 2,
@@ -208,13 +214,7 @@ const styles = StyleSheet.create({
   dots: { flexDirection: "row", gap: 4, marginTop: 3 },
   dot: { width: 9, height: 9, borderWidth: 1.5, borderColor: colors.ink },
   done: { backgroundColor: colors.gold },
-  // Only as many as there's room for.
-  stickers: {
-    flexDirection: "row-reverse",
-    flexWrap: "wrap",
-    gap: space.xs,
-    flex: 1,
-    height: 34,
-    overflow: "hidden",
-  },
+  stars: { fontFamily: fonts.latin, fontSize: 16, lineHeight: 18, color: colors.ink },
+  /** Over the map, below the bar: only there when there's something to do. */
+  extras: { position: "absolute", right: space.md, top: space.md },
 });

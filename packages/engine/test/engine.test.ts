@@ -379,9 +379,10 @@ describe("session", () => {
 
   it("gives a sticker and a world update from the profile's rewards", () => {
     const s = play(first);
-    expect(first.teaches).toContain(s.reward.sticker);
+    expect(s.reward.stickers).toEqual(first.teaches);
     expect(s.reward.world).toBe(true);
     expect(createSession({ ...profile, rewards: [] }, first, pack("es")).reward).toEqual({
+      stickers: [],
       world: false,
     });
   });

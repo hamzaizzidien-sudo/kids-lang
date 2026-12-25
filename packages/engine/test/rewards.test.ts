@@ -2,6 +2,7 @@ import type { AgeBandProfile } from "@kids-lang/content-schema";
 import { describe, expect, it } from "vitest";
 import {
   NEW_REWARDS,
+  addBadges,
   addLink,
   buy,
   giftsFor,
@@ -144,6 +145,14 @@ describe("missions", () => {
     ).toEqual(["chain"]);
     expect(todayFor(r, MONDAY + 1, "bee")).toMatchObject({ lessons: 0, tally: {} });
   });
+});
+
+it("adds each special sticker once, and never drops one", () => {
+  const one = addBadges(NEW_REWARDS, ["words.5"]);
+  expect(one).toMatchObject({ badges: ["words.5"], earned: { badges: ["words.5"] } });
+  expect(addBadges(one, ["words.5"])).toBe(one);
+  const later = addBadges(rewardLesson(one, lesson(MONDAY)), ["chain.7"]);
+  expect(later).toMatchObject({ badges: ["words.5", "chain.7"], earned: { badges: ["chain.7"] } });
 });
 
 describe("gift boxes", () => {

@@ -42,6 +42,8 @@ export interface Earned {
   /** A special paper for a milestone in the chain. */
   special?: string;
   missions: readonly MissionId[];
+  /** Special stickers for the album. */
+  badges: readonly string[];
 }
 
 export interface Today {
@@ -62,6 +64,8 @@ export interface Rewards {
   goal: ChainGoal;
   /** Gift boxes still to open. */
   boxes: number;
+  /** Special stickers earned, kept for good. */
+  badges: readonly string[];
   today?: Today;
   earned: Earned;
 }
@@ -86,13 +90,21 @@ export const MILESTONES: Readonly<Record<number, string>> = {
   100: "paper.crystal",
 };
 
-const NOTHING: Earned = { stars: 0, link: false, clip: false, held: false, missions: [] };
+const NOTHING: Earned = {
+  stars: 0,
+  link: false,
+  clip: false,
+  held: false,
+  missions: [],
+  badges: [],
+};
 export const NEW_REWARDS: Rewards = {
   stars: 0,
   items: [],
   chain: { links: 0, clips: 0, week: 0, rested: 0, finished: [] },
   goal: 5,
   boxes: 0,
+  badges: [],
   earned: NOTHING,
 };
 
@@ -200,6 +212,14 @@ export function rewardLesson(before: Rewards, done: LessonDone): Rewards {
   return has("quests")
     ? count(next, { ...tallyOf(exercises), lessons: 1, chain: Number(next.earned.link) })
     : next;
+}
+
+/** Adds any special stickers that are new. */
+export function addBadges(rewards: Rewards, badges: readonly string[]): Rewards {
+  const fresh = badges.filter((id) => !rewards.badges.includes(id));
+  if (!fresh.length) return rewards;
+  const earned = { ...rewards.earned, badges: [...rewards.earned.badges, ...fresh] };
+  return { ...rewards, badges: [...rewards.badges, ...fresh], earned };
 }
 
 /** The game was played to its end. */
