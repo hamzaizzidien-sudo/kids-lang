@@ -4,6 +4,6 @@
     "en-GB": "grandma"
   },
   "intro": { "en-GB": "Look! It's Grandma!" },
-  "art": "art/placeholder_family.grandma.svg",
+  "art": "art/placeholder_family.grandma.json",
   "tags": ["family"]
 }

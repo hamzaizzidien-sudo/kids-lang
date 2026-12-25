@@ -4,6 +4,6 @@
     "en-GB": "brother"
   },
   "intro": { "en-GB": "Look! A brother!" },
-  "art": "art/placeholder_family.brother.svg",
+  "art": "art/placeholder_family.brother.json",
   "tags": ["family"]
 }

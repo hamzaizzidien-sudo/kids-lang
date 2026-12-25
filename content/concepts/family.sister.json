@@ -4,6 +4,6 @@
     "en-GB": "sister"
   },
   "intro": { "en-GB": "Look! A sister!" },
-  "art": "art/placeholder_family.sister.svg",
+  "art": "art/placeholder_family.sister.json",
   "tags": ["family"]
 }

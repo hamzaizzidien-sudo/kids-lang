@@ -4,7 +4,7 @@
     "en-GB": "cow"
   },
   "intro": { "en-GB": "Look! A cow!" },
-  "art": "art/placeholder_animal.cow.svg",
+  "art": "art/placeholder_animal.cow.json",
   "sfx": "audio/sfx/animal.cow.mp3",
   "tags": ["animal"]
 }

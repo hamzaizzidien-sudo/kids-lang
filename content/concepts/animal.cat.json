@@ -4,7 +4,7 @@
     "en-GB": "cat"
   },
   "intro": { "en-GB": "Look! A cat!" },
-  "art": "art/placeholder_animal.cat.svg",
+  "art": "art/placeholder_animal.cat.json",
   "sfx": "audio/sfx/animal.cat.mp3",
   "tags": ["animal"]
 }

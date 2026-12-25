@@ -4,6 +4,6 @@
     "en-GB": "family"
   },
   "intro": { "en-GB": "Look! A family!" },
-  "art": "art/placeholder_family.family.svg",
+  "art": "art/placeholder_family.family.json",
   "tags": ["family"]
 }

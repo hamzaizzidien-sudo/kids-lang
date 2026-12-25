@@ -26,11 +26,16 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
 import { ConceptArt, ConceptPicture, UnfoldingArt, conceptOf, meaningOf } from "../content/art";
+import { LivingArt } from "../content/LivingArt";
+import { CARD_GAP, useCardSize } from "../lib/useCardSize";
 import { Word } from "./Word";
 import { WordToken, useDropTargets, type ActivityProps } from "./exercises";
 
 /** How long two turned cards stay up before they pair or turn back. */
 const TURN_BACK_MS = 900;
+const UNFOLD_MS = 1100;
+/** The new word's card. */
+const MEET = 210;
 
 /** A new word, big and on its own, before it is asked about. */
 export function Meet({
@@ -42,15 +47,29 @@ export function Meet({
     <View style={styles.column}>
       <PaperCard style={styles.meet}>
         <View style={styles.center}>
-          <UnfoldingArt art={conceptOf(prompt.conceptId).art} size={170} />
+          <NewPicture conceptId={prompt.conceptId} size={MEET * 0.9} />
         </View>
       </PaperCard>
       <View style={styles.pair}>
         {/* In the order they're spoken: the word the child knows, then the new one. */}
         {prompt.text && <Text style={styles.known}>{meaningOf(prompt.conceptId)}</Text>}
-        <Word word={prompt} direction={direction} lang={lang} size={44} />
+        <Word word={prompt} direction={direction} lang={lang} size={40} />
       </View>
     </View>
+  );
+}
+
+/** Unfolds, then comes to life. */
+function NewPicture({ conceptId, size }: { conceptId: ConceptId; size: number }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setOpen(true), UNFOLD_MS + 150);
+    return () => clearTimeout(timer);
+  }, []);
+  return open ? (
+    <LivingArt conceptId={conceptId} size={size} />
+  ) : (
+    <UnfoldingArt art={conceptOf(conceptId).art} size={size} durationMs={UNFOLD_MS} />
   );
 }
 
@@ -125,7 +144,7 @@ export function WhoSaidIt({
   const { picture, sayings, answer, direction } = state.view;
   return (
     <View style={styles.column}>
-      <ConceptPicture conceptId={picture} size={130} />
+      <ConceptPicture conceptId={picture} size={104} />
       <View style={styles.row}>
         {sayings.map(({ box, word }) => (
           <Wiggle key={box} active={Boolean(state.highlight) && box === answer}>
@@ -133,7 +152,8 @@ export function WhoSaidIt({
               onPress={() => onHear(box, word)}
               label={`Hear the ${box} one`}
               color={solved && box === answer ? colors.gold : colors.card}
-              size={140}
+              size={104}
+              style={styles.box}
               testID={`box-${box}`}
             >
               <Chatterbox
@@ -142,10 +162,12 @@ export function WhoSaidIt({
                   else boxes.delete(box);
                 }}
                 tint={box === "left" ? "bright" : "gold"}
-                size={104}
+                size={60}
               />
-              <Word word={word} direction={direction} lang={lang} size={22} />
-              <SpeakerIcon size={26} color={colors.teal} />
+              <View style={styles.hear}>
+                <SpeakerIcon size={24} color={colors.teal} />
+                <Word word={word} direction={direction} lang={lang} size={21} />
+              </View>
             </BigButton>
             <BigButton
               onPress={() => onPick(box)}
@@ -180,6 +202,7 @@ export function WhatsMissing({
   playWord: (w: WordView) => void;
   onDrop: (word: ConceptId, gap: ConceptId) => void;
 }) {
+  const card = useCardSize();
   const [selected, setSelected] = useState<ConceptId>();
   const { register, dropAt } = useDropTargets();
   const { pictures, words, answer, direction } = state.view;
@@ -206,7 +229,7 @@ export function WhatsMissing({
             <ConceptPicture
               key={id}
               conceptId={id}
-              size={96}
+              size={card}
               color={solved && id === answer ? colors.gold : colors.card}
             />
           ),
@@ -315,22 +338,22 @@ export function PaperPairs({
 const CARD = 128;
 
 const styles = StyleSheet.create({
-  column: { alignItems: "center", gap: space.lg },
-  row: { flexDirection: "row", justifyContent: "center", gap: space.md, flexWrap: "wrap" },
+  column: { alignItems: "center", gap: space.md },
+  row: { flexDirection: "row", justifyContent: "center", gap: CARD_GAP, flexWrap: "wrap" },
   pair: { alignItems: "center" },
   known: { fontFamily: fonts.latinRegular, fontSize: 26, color: colors.inkSoft },
+  box: { minWidth: 140 },
+  hear: { flexDirection: "row", alignItems: "center", gap: space.sm },
   pick: { marginTop: space.md },
-  apart: { gap: space.xxl },
+  apart: { gap: space.xl },
   words: { minHeight: 92 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   scene: { height: 250 },
-  meet: { width: 230, height: 230 },
+  meet: { width: MEET, height: MEET },
   hills: { flex: 1, flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
   hidingPlace: { width: 104, height: 140, alignItems: "center", overflow: "hidden" },
   hill: { position: "absolute", left: 0, right: 0, bottom: 0, height: 78 },
   gap: {
-    width: 96,
-    height: 96,
     borderRadius: 14,
     borderWidth: 3,
     borderStyle: "dashed",

@@ -77,7 +77,7 @@ Concept {
   gloss: Record<UILang, string>  // { "en-GB": "cat" }, for grown-ups and screen readers
   intro: Record<UILang, string>  // "Look! A cat!", spoken before the new word
   kind?: "thing" | "saying"       // a saying ("thank you") is never hidden or shown as a shadow
-  art: string                // asset ref
+  art: string                // asset ref: a moving scene (.json) or a still (.svg)
   sfx?: string               // e.g. meow
   tags: string[]
 }
@@ -256,6 +256,8 @@ interface CharacterController {
 - No streak loss is ever shown to a child.
 - **Words on screen** (`captions`, on by default, switched in the grown-ups' area) write out what is said, so an adult can help. Nothing may depend on the child reading. A word's meaning is held back while it would give the answer away.
 - **No emoji or icon glyphs.** Every picture is our own folded-paper art: polygons in `content/art`, or `packages/ui/src/icons.tsx`.
+- **Words are shown by moving pictures.** Each concept's art is a scene (`content/art/*.json`, schema in `packages/content-schema/src/scene.ts`): paper pieces with looping movements, drawn by `LivingArt`. A scene is data, so a new word needs no code. It must tell the word's story (goodbye is a friend walking away, not a wave), look different from others in its topic, and name its clearest moment (`still`), used for reduced motion, shadows and small pictures.
+- **Every screen fits a short phone.** Lesson content sits in `Fit`, which shrinks it rather than letting it overlap. Check at 389 × 688 and 360 × 592.
 - **The map is one sheet of paper** (`apps/mobile/src/map`): dashed and pale ahead of the child, creased, shaded and coloured behind. Origami lines are straight, so the path never curves.
 
 ---

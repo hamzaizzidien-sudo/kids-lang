@@ -20,6 +20,7 @@ module.exports = {
   createAnimatedComponent: identity,
   useSharedValue: (v: unknown) => ({ value: v }),
   useAnimatedStyle: (fn: () => unknown) => fn(),
+  useDerivedValue: (fn: () => unknown) => ({ value: fn() }),
   useAnimatedProps: (fn: () => unknown) => fn(),
   useReducedMotion: () => false,
   withTiming: identity,

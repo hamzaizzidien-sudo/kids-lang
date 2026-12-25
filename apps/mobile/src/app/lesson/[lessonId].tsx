@@ -45,10 +45,11 @@ import {
 import { conceptOf, introOf } from "../../content/art";
 import { HideAndSeek, Meet, PaperPairs, WhatsMissing, WhoSaidIt } from "../../lesson/activities";
 import { DragMatch, ListenTap, SayIt } from "../../lesson/exercises";
-import { Word } from "../../lesson/Word";
+import { FittedWord } from "../../lesson/Word";
 import { audio, lineRef } from "../../lib/audio";
 import { UI_LANGUAGE } from "../../lib/i18n";
 import { inLanguage, lineFile, linesFor } from "../../lib/lines";
+import { Fit } from "../../lib/Fit";
 import { Screen } from "../../lib/Screen";
 import { learningFor, useActiveProfile, useApp } from "../../lib/store";
 
@@ -353,7 +354,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
           ref={narrator}
           character={view.host}
           mood="wave"
-          size={captions ? 104 : 140}
+          size={captions ? 92 : 120}
         />
         {kikoVisible && (
           <PaperCharacter key={joker} ref={kiko} character={joker} mood="oops" size={80} />
@@ -361,21 +362,21 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         {captions ? (
           <SpeechBubble style={styles.bubble}>
             <SpokenLine>{line}</SpokenLine>
-            {view.template !== "whoSaidIt" && (
-              <View style={styles.saying}>
-                <Chatterbox ref={chatterbox} size={62} />
-                {asked && (
-                  <Word
-                    word={asked}
-                    direction={view.direction}
-                    lang={lang}
-                    size={28}
-                    meaning={state.mistakes > 0 || solved}
-                  />
-                )}
-              </View>
-            )}
-            <ReplayAudioButton size={64} onPress={replay} />
+            <View style={styles.saying}>
+              {view.template !== "whoSaidIt" && <Chatterbox ref={chatterbox} size={48} />}
+              {asked ? (
+                <FittedWord
+                  word={asked}
+                  direction={view.direction}
+                  lang={lang}
+                  size={26}
+                  meaning={state.mistakes > 0 || solved}
+                />
+              ) : (
+                <View style={styles.asked} />
+              )}
+              <ReplayAudioButton size={64} onPress={replay} />
+            </View>
           </SpeechBubble>
         ) : (
           <>
@@ -385,7 +386,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         )}
       </View>
 
-      <View style={styles.exercise}>
+      <Fit>
         {view.template === "meet" && <Meet {...common} key={index} state={{ ...shown, view }} />}
         {(view.template === "listenTap" || view.template === "shadowMatch") && (
           <ListenTap {...common} state={{ ...shown, view }} onTap={tap} />
@@ -430,7 +431,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
             listening={listening}
           />
         )}
-      </View>
+      </Fit>
 
       <NextBar
         visible={solved || view.template === "meet"}
@@ -487,9 +488,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    minHeight: 190,
+    minHeight: 132,
   },
   bubble: { flex: 1 },
+  asked: { flex: 1 },
   saying: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  exercise: { flex: 1, justifyContent: "center" },
 });

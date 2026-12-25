@@ -4,6 +4,6 @@
     "en-GB": "rabbit"
   },
   "intro": { "en-GB": "Look! A rabbit!" },
-  "art": "art/placeholder_animal.rabbit.svg",
+  "art": "art/placeholder_animal.rabbit.json",
   "tags": ["animal"]
 }

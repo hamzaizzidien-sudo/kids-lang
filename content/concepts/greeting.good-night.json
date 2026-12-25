@@ -5,6 +5,6 @@
   },
   "intro": { "en-GB": "Good night!" },
   "kind": "saying",
-  "art": "art/placeholder_greeting.good-night.svg",
+  "art": "art/placeholder_greeting.good-night.json",
   "tags": ["greeting"]
 }

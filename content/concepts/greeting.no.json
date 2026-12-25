@@ -5,6 +5,6 @@
   },
   "intro": { "en-GB": "No!" },
   "kind": "saying",
-  "art": "art/placeholder_greeting.no.svg",
+  "art": "art/placeholder_greeting.no.json",
   "tags": ["greeting"]
 }

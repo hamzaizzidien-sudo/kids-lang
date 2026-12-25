@@ -1,6 +1,7 @@
+import { useState, type ComponentProps } from "react";
 import type { WordView } from "@kids-lang/engine";
 import { TargetText, colors, fonts } from "@kids-lang/ui";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { meaningOf } from "../content/art";
 
 /**
@@ -42,7 +43,31 @@ export function Word({
   );
 }
 
+/** As big as the space allows, so a long word never runs under what's beside it. */
+export function FittedWord({
+  word,
+  size = 26,
+  ...rest
+}: Omit<ComponentProps<typeof Word>, "onColor">) {
+  const [room, setRoom] = useState(0);
+  // What's left of the row beside a character, a chatterbox and the replay button.
+  const minWidth = Math.min(110, useWindowDimensions().width - 296);
+  const longest = Math.max(...(word.text ?? "").split(" ").map((part) => part.length));
+  // Letters are up to two thirds as wide as they are tall.
+  const fits = room ? Math.floor(room / (Math.max(1, longest) * 0.68)) : size;
+  return (
+    <View
+      style={[styles.fitted, { minWidth }]}
+      onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
+      testID="asked"
+    >
+      <Word word={word} size={Math.max(14, Math.min(size, fits))} {...rest} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  fitted: { flex: 1 },
   word: { alignItems: "center" },
   help: { fontFamily: fonts.latinRegular, fontSize: 16, color: colors.inkSoft },
   strong: { color: colors.ink },
