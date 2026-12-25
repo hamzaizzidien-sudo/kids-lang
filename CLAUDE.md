@@ -28,7 +28,7 @@ The full product plan is the blueprint: https://claude.ai/artifact/1EpfRKVq7pNHC
 | Characters | `react-native-svg` + Reanimated, rendering `characters.json` (Rive is optional later, behind the same controller) |
 | Motion | Reanimated, Gesture Handler, React Native Skia for effects |
 | Audio | `expo-audio`, preload every clip a lesson needs before it starts |
-| Speech | On-device speech recognition only. The attempt is rewarded and never blocks progress |
+| Speech | `sayIt` hears that the child spoke and plays it back (`useVoice`). It never judges what was said. If speech recognition is ever added it must be on-device, and only ever add praise |
 | State | Zustand for app state; progress persisted locally (MMKV or SQLite) |
 | Content | JSON packs validated with Zod. Source of truth is `content/` in git |
 | Backend (Phase 4, not now) | Supabase, UK/EU region, for parent accounts and progress sync |
@@ -257,7 +257,8 @@ interface CharacterController {
 
 - There are no child accounts. Later, a parent account owns child *profiles*, each with a nickname, avatar and age band only.
 - Collect learning progress only: no location, contacts, advertising ID, photos or real names.
-- "Say it!" audio is processed on-device and never uploaded or stored.
+- "Say it!" audio never leaves the device. There is only ever one recording: it's played back once and deleted, also when the child leaves or the app was closed part-way (`recording.ts`).
+- **Only a grown-up turns the microphone on** (`app/parent/microphone.tsx`, offered when a player is added). A child is never shown the phone's permission prompt.
 - No ads and no third-party analytics or crash SDKs that collect identifiers. If crash reporting is needed, propose a compliant option and ask first.
 - **Parent gate:** settings, external links, purchases and deletion sit behind an adult-only check. Build the component in Phase 2.
 - Target compliance: the UK Children's Code, UK GDPR, COPPA, Apple Kids Category, and Google Play Families.
@@ -270,6 +271,7 @@ interface CharacterController {
 - Touch targets of at least 64pt. Tolerate imprecise taps.
 - Every prompt has a large replay-audio button.
 - **Listening is never an answer.** Where a sound is one of the choices, tapping it plays it again, as often as the child likes, and answering is a separate step (in `whoSaidIt`, the tick under each chatterbox).
+- **Saying a word** (`sayIt`): the child taps the microphone and paper strips dance to their voice. After a pause (or a second tap) the chatterbox says the word, then the child hears themselves, then praise. If nobody spoke, they're invited again and may move on. Without a microphone they say it aloud and tap a tick; the app never pretends to listen. The rules for "did they speak?" are in `packages/engine/src/voice.ts`.
 - **Show what changed and where to tap.** In `whatsMissing` the picture folds up in front of the child (`FoldingCard`), its full-size gap stays, and once a word is picked the gap glows with a hand on it. Replaying the instruction shows the fold again.
 - **A right answer always sounds good.** The `right` chime plays first, then the praise, so neither hides the other. Each correct match along the way gets a small `match` ding.
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.

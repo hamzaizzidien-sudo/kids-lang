@@ -54,7 +54,7 @@ export function lineRef(text: string, character = "guide", locale = "en-GB"): st
 /**
  * Plays content audio refs. Clips are preloaded before a lesson starts (CLAUDE.md §2).
  * Placeholder clips are silent, so their word is spoken with device TTS instead.
- * Speech synthesis runs on the device; nothing is recorded or uploaded.
+ * Speech synthesis runs on the device. Listening to the child is in `useVoice`.
  */
 class AudioService {
   private players = new Map<string, AudioPlayer>();
@@ -98,9 +98,18 @@ class AudioService {
     if (placeholder) return speak(placeholder);
     await this.preload([ref]);
     const player = this.players.get(ref);
-    if (!player) return;
+    if (player) await this.playThrough(player);
+  };
+
+  /** Plays what the child just said, once. */
+  playRecording = async (uri: string): Promise<void> => {
+    const player = createAudioPlayer(uri);
+    await this.playThrough(player).finally(() => player.remove());
+  };
+
+  private playThrough(player: AudioPlayer): Promise<void> {
     this.stop();
-    await new Promise<void>((resolve) => {
+    return new Promise<void>((resolve) => {
       const done = () => {
         clearTimeout(timeout);
         sub.remove();
@@ -123,7 +132,7 @@ class AudioService {
       void player.seekTo(0).catch(() => undefined);
       player.play();
     });
-  };
+  }
 
   /** Plays a sound effect without interrupting the voices. */
   effect = (name: Effect) => this.sound(`audio/sfx/${name}.mp3`);

@@ -17,8 +17,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -35,7 +34,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false
+          "microphonePermission": "This app listens when your child says a word, then plays it back. Their voice never leaves this device."
         }
       ],
       [

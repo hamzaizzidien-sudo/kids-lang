@@ -10,8 +10,11 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { audio } from "../lib/audio";
+import { deleteRecording } from "../lib/recording";
 
 void SplashScreen.preventAutoHideAsync();
+// In case the app was closed in the middle of listening.
+deleteRecording();
 
 const rustle = () => audio.effect("unfold");
 const FONT_WAIT_MS = 1500;
