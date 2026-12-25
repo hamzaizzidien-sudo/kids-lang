@@ -5,6 +5,6 @@
   },
   "intro": { "en-GB": "Sorry!" },
   "kind": "saying",
-  "art": "art/placeholder_greeting.sorry.svg",
+  "art": "art/placeholder_greeting.sorry.json",
   "tags": ["greeting"]
 }

@@ -4,7 +4,7 @@
     "en-GB": "duck"
   },
   "intro": { "en-GB": "Look! A duck!" },
-  "art": "art/placeholder_animal.duck.svg",
+  "art": "art/placeholder_animal.duck.json",
   "sfx": "audio/sfx/animal.duck.mp3",
   "tags": ["animal"]
 }

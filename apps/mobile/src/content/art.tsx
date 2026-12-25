@@ -20,6 +20,7 @@ import Animated, {
 import Svg, { Path, Polygon } from "react-native-svg";
 import { UI_LANGUAGE } from "../lib/i18n";
 import { concepts, paperArt } from "./index";
+import { LivingArt } from "./LivingArt";
 
 export interface PaperFacet {
   points: string;
@@ -94,7 +95,10 @@ export function ConceptArt({
   );
 }
 
-/** The picture card for a concept. */
+/** How much of a card its picture fills. The rest shows the card's colour. */
+const FILL = 0.86;
+
+/** The picture card for a concept. It moves, unless it is a shadow. */
 export function ConceptPicture({
   conceptId,
   size = 104,
@@ -109,7 +113,11 @@ export function ConceptPicture({
   return (
     <PaperCard color={color} style={{ width: size, height: size }}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ConceptArt conceptId={conceptId} size={size * 0.72} shadow={shadow} />
+        {shadow ? (
+          <ConceptArt conceptId={conceptId} size={size * 0.72} shadow />
+        ) : (
+          <LivingArt conceptId={conceptId} size={size * FILL} />
+        )}
       </View>
     </PaperCard>
   );

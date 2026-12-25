@@ -4,6 +4,6 @@
     "en-GB": "cuddle"
   },
   "intro": { "en-GB": "Look! A cuddle!" },
-  "art": "art/placeholder_family.cuddle.svg",
+  "art": "art/placeholder_family.cuddle.json",
   "tags": ["family"]
 }

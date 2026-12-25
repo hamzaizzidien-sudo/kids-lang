@@ -13,6 +13,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { ConceptPicture, meaningOf } from "../content/art";
+import { CARD_GAP, useCardSize } from "../lib/useCardSize";
 import { Word } from "./Word";
 
 /** Generous hit area around drop targets: little fingers are imprecise (CLAUDE.md §9). */
@@ -34,6 +35,7 @@ export function ListenTap({
   state: ExerciseState & { view: ListenTapView | ShadowMatchView };
   onTap: (id: ConceptId) => void;
 }) {
+  const card = useCardSize();
   return (
     <View style={styles.choices}>
       {state.view.choices.map((id) => (
@@ -48,7 +50,7 @@ export function ListenTap({
           >
             <ConceptPicture
               conceptId={id}
-              size={96}
+              size={card}
               shadow={
                 state.view.template === "shadowMatch" && !(solved && id === state.view.answer)
               }
@@ -80,17 +82,17 @@ export function SayIt({
   const { prompt, direction } = state.view;
   return (
     <View style={styles.sayIt}>
-      <ConceptPicture conceptId={prompt.conceptId} size={150} />
-      <Word word={prompt} direction={direction} lang={lang} size={34} meaning />
+      <ConceptPicture conceptId={prompt.conceptId} size={124} />
+      <Word word={prompt} direction={direction} lang={lang} size={30} meaning />
       <BigButton
         onPress={onSay}
         disabled={disabled}
         label="Say it"
-        size={112}
+        size={92}
         color={listening || solved ? colors.gold : colors.coral}
         testID="say-it"
       >
-        <MicIcon size={64} color={colors.ink} />
+        <MicIcon size={54} color={colors.ink} />
       </BigButton>
     </View>
   );
@@ -137,6 +139,7 @@ export function DragMatch({
   onDrop: (word: ConceptId, picture: ConceptId) => void;
   playWord: (w: WordView) => void;
 }) {
+  const card = useCardSize();
   const [selected, setSelected] = useState<ConceptId | undefined>();
   const { register, dropAt } = useDropTargets();
   const { words, direction } = state.view;
@@ -186,7 +189,7 @@ export function DragMatch({
               >
                 <ConceptPicture
                   conceptId={id}
-                  size={92}
+                  size={card}
                   color={matched ? colors.gold : state.highlight === id ? colors.leaf : colors.card}
                 />
               </Pressable>
@@ -263,7 +266,7 @@ export function WordToken({
 }
 
 const styles = StyleSheet.create({
-  choices: { flexDirection: "row", justifyContent: "center", gap: space.md, flexWrap: "wrap" },
-  drag: { gap: space.xxl },
-  sayIt: { alignItems: "center", gap: space.lg },
+  choices: { flexDirection: "row", justifyContent: "center", gap: CARD_GAP, flexWrap: "wrap" },
+  drag: { gap: space.xl },
+  sayIt: { alignItems: "center", gap: space.md },
 });

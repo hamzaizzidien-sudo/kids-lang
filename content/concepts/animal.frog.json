@@ -4,7 +4,7 @@
     "en-GB": "frog"
   },
   "intro": { "en-GB": "Look! A frog!" },
-  "art": "art/placeholder_animal.frog.svg",
+  "art": "art/placeholder_animal.frog.json",
   "sfx": "audio/sfx/animal.frog.mp3",
   "tags": ["animal"]
 }

@@ -119,7 +119,7 @@ describe("validation rules", () => {
   it("catches concept art that does not exist", () => {
     const issues = validateContent(seed(), {
       allowDraft: true,
-      assetExists: (ref) => !ref.endsWith("animal.cat.svg"),
+      assetExists: (ref) => !ref.endsWith("animal.cat.json"),
     });
     expect(issues.filter((i) => i.rule === "missing-asset")).toHaveLength(1);
   });

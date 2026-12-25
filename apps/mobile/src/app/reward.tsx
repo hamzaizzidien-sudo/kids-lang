@@ -8,6 +8,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import { ConceptPicture } from "../content/art";
 import { audio, lineRef } from "../lib/audio";
+import { Fit } from "../lib/Fit";
 import { Screen } from "../lib/Screen";
 import { useApp } from "../lib/store";
 
@@ -53,22 +54,24 @@ export default function Reward() {
 
   return (
     <Screen>
-      <View style={styles.middle}>
-        {!saidBye && sticker ? (
-          <>
-            {caption(t("reward.sticker"))}
-            <PaperCharacter ref={zuzu} character={cheer} mood="celebrating" size={170} />
-            <Animated.View entering={ZoomIn.springify()}>
-              <ConceptPicture conceptId={sticker} size={170} color={colors.gold} />
-            </Animated.View>
-          </>
-        ) : (
-          <>
-            {caption(t("reward.goodbye"))}
-            <PaperCharacter ref={mina} character="calm" mood="wave" size={210} />
-          </>
-        )}
-      </View>
+      <Fit>
+        <View style={styles.middle}>
+          {!saidBye && sticker ? (
+            <>
+              {caption(t("reward.sticker"))}
+              <PaperCharacter ref={zuzu} character={cheer} mood="celebrating" size={170} />
+              <Animated.View entering={ZoomIn.springify()}>
+                <ConceptPicture conceptId={sticker} size={170} color={colors.gold} />
+              </Animated.View>
+            </>
+          ) : (
+            <>
+              {caption(t("reward.goodbye"))}
+              <PaperCharacter ref={mina} character="calm" mood="wave" size={210} />
+            </>
+          )}
+        </View>
+      </Fit>
       <NextBar
         onPress={next}
         label={t(saidBye ? "reward.home" : "reward.next")}
@@ -80,5 +83,5 @@ export default function Reward() {
 }
 
 const styles = StyleSheet.create({
-  middle: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.lg },
+  middle: { alignItems: "center", justifyContent: "center", gap: space.lg },
 });

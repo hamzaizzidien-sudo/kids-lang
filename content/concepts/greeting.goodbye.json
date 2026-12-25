@@ -5,6 +5,6 @@
   },
   "intro": { "en-GB": "Goodbye!" },
   "kind": "saying",
-  "art": "art/placeholder_greeting.goodbye.svg",
+  "art": "art/placeholder_greeting.goodbye.json",
   "tags": ["greeting"]
 }

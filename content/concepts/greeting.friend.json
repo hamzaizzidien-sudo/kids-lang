@@ -4,6 +4,6 @@
     "en-GB": "friend"
   },
   "intro": { "en-GB": "Look! A friend!" },
-  "art": "art/placeholder_greeting.friend.svg",
+  "art": "art/placeholder_greeting.friend.json",
   "tags": ["greeting"]
 }
