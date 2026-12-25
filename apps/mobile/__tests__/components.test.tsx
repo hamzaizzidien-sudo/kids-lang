@@ -3,6 +3,7 @@ import { createSession, type ExerciseState, type ExerciseView } from "@kids-lang
 import { TargetText } from "@kids-lang/ui";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactElement } from "react";
+import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { getPack, getProfile, lessons } from "../src/content";
 import { HideAndSeek, Meet, PaperPairs, WhatsMissing, WhoSaidIt } from "../src/lesson/activities";
@@ -131,16 +132,27 @@ describe("new activities", () => {
   it("What's missing? opens the gap only once the picture has folded away", async () => {
     const onDrop = jest.fn();
     const props = { ...common, state: show("whatsMissing"), playWord: jest.fn(), onDrop };
-    const { rerender } = await inRoot(<WhatsMissing {...props} foldedAway={false} />);
+    const { rerender } = await inRoot(<WhatsMissing {...props} fold="flat" />);
     expect(screen.queryByTestId("gap")).toBeNull();
     await rerender(
       <GestureHandlerRootView>
-        <WhatsMissing {...props} foldedAway />
+        <WhatsMissing {...props} fold="folding" />
       </GestureHandlerRootView>,
     );
+    expect(screen.getByTestId("folding")).toBeTruthy();
+    expect(screen.queryByTestId("word-animal.dog")).toBeNull();
+    await rerender(
+      <GestureHandlerRootView>
+        <WhatsMissing {...props} fold="gone" />
+      </GestureHandlerRootView>,
+    );
+    // It once shrank to a dashed line, with nowhere to tap.
+    const { width, height } = StyleSheet.flatten(screen.getByTestId("gap").props.style);
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(64);
     await fireEvent.press(screen.getByTestId("gap"));
     expect(onDrop).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId("word-animal.dog"));
+    expect(screen.getByTestId("hand")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("gap"));
     expect(onDrop).toHaveBeenCalledWith("animal.dog", "animal.cat");
   });

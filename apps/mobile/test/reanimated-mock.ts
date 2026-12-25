@@ -29,6 +29,8 @@ module.exports = {
   withSequence: (...vs: unknown[]) => vs[vs.length - 1],
   withRepeat: identity,
   cancelAnimation: () => undefined,
+  interpolate: (_v: number, _from: number[], to: number[]) => to[to.length - 1],
+  Extrapolation: { CLAMP: "clamp" },
   Easing: easing,
   ZoomIn: builder,
 };

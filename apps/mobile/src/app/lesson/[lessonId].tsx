@@ -31,6 +31,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import {
   SMOOTH_FOLD,
   getPack,
@@ -44,7 +45,15 @@ import {
   wordsBefore,
 } from "../../content";
 import { conceptOf, introOf } from "../../content/art";
-import { HideAndSeek, Meet, PaperPairs, WhatsMissing, WhoSaidIt } from "../../lesson/activities";
+import {
+  HideAndSeek,
+  Meet,
+  PaperPairs,
+  WhatsMissing,
+  WhoSaidIt,
+  type Folding,
+} from "../../lesson/activities";
+import { FOLD_AWAY_MS, SECOND_FOLD_MS } from "../../lesson/FoldingCard";
 import { DragMatch, ListenTap, SayIt } from "../../lesson/exercises";
 import { FittedWord } from "../../lesson/Word";
 import { audio, lineRef } from "../../lib/audio";
@@ -103,7 +112,8 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const [busy, setBusy] = useState(false);
   const [kikoVisible, setKikoVisible] = useState(false);
   const [listening, setListening] = useState(false);
-  const [foldedAway, setFoldedAway] = useState(false);
+  const [fold, setFold] = useState<Folding>("flat");
+  const reduceMotion = useReducedMotion();
   /** What the host is saying, for the speech bubble. */
   const [caption, setCaption] = useState("");
   const [praised, setPraised] = useState("");
@@ -175,9 +185,20 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
           await say("whoSaidItPick");
           break;
         case "whatsMissing":
+          // Asking again brings the picture back, so the child can watch it fold once more.
+          setFold("flat");
           await Promise.all([say("whatsMissingLook"), wait(LOOK_MS)]);
           if (!current()) return;
-          setFoldedAway(true);
+          if (!reduceMotion) {
+            setFold("folding");
+            audio.effect("crease");
+            await wait(SECOND_FOLD_MS);
+            if (!current()) return;
+            audio.effect("crease");
+            await wait(FOLD_AWAY_MS - SECOND_FOLD_MS);
+            if (!current()) return;
+          }
+          setFold("gone");
           await say("whatsMissing");
           break;
         case "meet":
@@ -199,13 +220,13 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
       }
       if (current()) n?.setMood("listening");
     },
-    [pack, speak, t],
+    [pack, reduceMotion, speak, t],
   );
 
   // Speak each new exercise once the narrator has unfolded.
   const index = session.index;
   useEffect(() => {
-    setFoldedAway(false);
+    setFold("flat");
     if (view) setCaption(openingLine(view, t));
     if (!ready || !view) return;
     // A cat meows as its picture unfolds. Only on meeting it: later on, that would give it away.
@@ -422,7 +443,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
           <WhatsMissing
             {...common}
             state={{ ...shown, view }}
-            foldedAway={foldedAway}
+            fold={fold}
             playWord={playWord}
             onDrop={drop}
           />

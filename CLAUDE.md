@@ -270,6 +270,7 @@ interface CharacterController {
 - Touch targets of at least 64pt. Tolerate imprecise taps.
 - Every prompt has a large replay-audio button.
 - **Listening is never an answer.** Where a sound is one of the choices, tapping it plays it again, as often as the child likes, and answering is a separate step (in `whoSaidIt`, the tick under each chatterbox).
+- **Show what changed and where to tap.** In `whatsMissing` the picture folds up in front of the child (`FoldingCard`), its full-size gap stays, and once a word is picked the gap glows with a hand on it. Replaying the instruction shows the fold again.
 - **A right answer always sounds good.** The `right` chime plays first, then the praise, so neither hides the other. Each correct match along the way gets a small `match` ding.
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
 - A session is 5–6 exercises, then a game, then its stickers go into the album, then everyone celebrates what the child can now say (never a goodbye: the lesson ends on a high), then today's stars and paper chain, then a gift box if there is one, then the child makes the crease on the map (that is the world update).
