@@ -3,7 +3,8 @@
   "gloss": {
     "en-GB": "cow"
   },
+  "intro": { "en-GB": "Look! A cow!" },
   "art": "art/placeholder_animal.cow.svg",
-  "sfx": "audio/sfx/placeholder_animal.cow.wav",
+  "sfx": "audio/sfx/animal.cow.mp3",
   "tags": ["animal"]
 }

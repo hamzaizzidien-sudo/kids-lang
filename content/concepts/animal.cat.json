@@ -3,7 +3,8 @@
   "gloss": {
     "en-GB": "cat"
   },
+  "intro": { "en-GB": "Look! A cat!" },
   "art": "art/placeholder_animal.cat.svg",
-  "sfx": "audio/sfx/placeholder_animal.cat.wav",
+  "sfx": "audio/sfx/animal.cat.mp3",
   "tags": ["animal"]
 }

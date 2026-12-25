@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "thank you"
   },
+  "intro": { "en-GB": "Thank you!" },
   "kind": "saying",
   "art": "art/placeholder_greeting.thank-you.svg",
   "tags": ["greeting"]

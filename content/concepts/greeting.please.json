@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "please"
   },
+  "intro": { "en-GB": "Please!" },
   "kind": "saying",
   "art": "art/placeholder_greeting.please.svg",
   "tags": ["greeting"]

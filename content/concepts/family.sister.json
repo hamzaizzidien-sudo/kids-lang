@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "sister"
   },
+  "intro": { "en-GB": "Look! A sister!" },
   "art": "art/placeholder_family.sister.svg",
   "tags": ["family"]
 }

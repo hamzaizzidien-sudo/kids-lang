@@ -58,7 +58,7 @@ export const Reward = z.enum([
 ]);
 export type Reward = z.infer<typeof Reward>;
 
-/** Content-root-relative path to an asset, e.g. "audio/es/placeholder_guide_animal.cat.wav". */
+/** Content-root-relative path to an asset, e.g. "audio/es/chatterbox_animal.cat.mp3". */
 export const AssetRef = z
   .string()
   .min(1)
@@ -71,6 +71,8 @@ export const Concept = z.strictObject({
   id: ConceptId,
   /** The word in each UI language, for grown-ups and screen readers: { "en-GB": "cat" }. */
   gloss: z.record(z.string(), z.string().min(1)),
+  /** How a child meets it, spoken in each UI language before the new word: "Look! A cat!". */
+  intro: z.record(z.string(), z.string().min(1)),
   /** A thing can be found, hide or cast a shadow. A saying ("thank you") is something people say. */
   kind: z.enum(["thing", "saying"]).default("thing"),
   art: AssetRef,
@@ -178,6 +180,10 @@ export const LanguagePack = z.strictObject({
   variety: z.string().min(1).optional(),
   /** The language's own name, e.g. "Español", shown on the language picker. */
   name: z.string().min(1).optional(),
+  /** What the language is called in each UI language: { "en-GB": "Spanish" }. */
+  nameIn: z.record(z.string(), z.string().min(1)),
+  /** The language saying its own name, for the language picker. */
+  nameAudio: AssetRef.optional(),
   direction: z.enum(["ltr", "rtl"]),
   lexemes: z.record(ConceptId, Lexeme),
   overrides: z.strictObject({ lessons: z.array(Lesson).optional() }).optional(),

@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import { ConceptPicture } from "../content/art";
-import { ttsRef } from "../lib/audio";
+import { audio, lineRef } from "../lib/audio";
 import { Screen } from "../lib/Screen";
 import { useApp } from "../lib/store";
 
@@ -28,12 +28,13 @@ export default function Reward() {
   const cheer = castFor(["cheerleader", "explorer"], sticker ? [sticker] : []);
 
   useEffect(() => {
+    if (!saidBye) audio.effect("sticker");
     const [who, line, voice] = saidBye
       ? ([mina, t("reward.goodbye"), "calm"] as const)
       : ([zuzu, t("reward.sticker"), cheer] as const);
     const timer = setTimeout(() => {
       if (!saidBye) void who.current?.celebrate();
-      void who.current?.talk(ttsRef(line, "en-GB", voice));
+      void who.current?.talk(lineRef(line, voice));
     }, 900);
     return () => clearTimeout(timer);
   }, [saidBye, cheer, t]);

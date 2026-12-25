@@ -11,9 +11,18 @@ import type {
   WhoSaidItView,
   WordView,
 } from "@kids-lang/engine";
-import { BigButton, PaperCard, SpeakerIcon, Wiggle, colors, space } from "@kids-lang/ui";
+import {
+  BigButton,
+  PaperCard,
+  SpeakerIcon,
+  TickIcon,
+  Wiggle,
+  colors,
+  fonts,
+  space,
+} from "@kids-lang/ui";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
 import { ConceptArt, ConceptPicture, UnfoldingArt, conceptOf, meaningOf } from "../content/art";
@@ -36,7 +45,11 @@ export function Meet({
           <UnfoldingArt art={conceptOf(prompt.conceptId).art} size={170} />
         </View>
       </PaperCard>
-      <Word word={prompt} direction={direction} lang={lang} size={44} meaning />
+      <View style={styles.pair}>
+        {/* In the order they're spoken: the word the child knows, then the new one. */}
+        {prompt.text && <Text style={styles.known}>{meaningOf(prompt.conceptId)}</Text>}
+        <Word word={prompt} direction={direction} lang={lang} size={44} />
+      </View>
     </View>
   );
 }
@@ -90,11 +103,15 @@ export function HideAndSeek({
   );
 }
 
-/** Two chatterboxes each say a word; tap the one that named the picture. */
+/**
+ * Two chatterboxes each say a word. Tapping one only ever plays its word again, as often as the
+ * child likes; the tick underneath is the answer.
+ */
 export function WhoSaidIt({
   state,
   boxes,
   solved,
+  onHear,
   onPick,
   disabled,
   lang,
@@ -102,6 +119,7 @@ export function WhoSaidIt({
   state: ExerciseState & { view: WhoSaidItView };
   /** Filled with each chatterbox's controller, so the lesson can make them talk. */
   boxes: Map<Side, ChatterboxController>;
+  onHear: (box: Side, word: WordView) => void;
   onPick: (box: Side) => void;
 }) {
   const { picture, sayings, answer, direction } = state.view;
@@ -112,9 +130,8 @@ export function WhoSaidIt({
         {sayings.map(({ box, word }) => (
           <Wiggle key={box} active={Boolean(state.highlight) && box === answer}>
             <BigButton
-              onPress={() => onPick(box)}
-              disabled={disabled}
-              label={box}
+              onPress={() => onHear(box, word)}
+              label={`Hear the ${box} one`}
               color={solved && box === answer ? colors.gold : colors.card}
               size={140}
               testID={`box-${box}`}
@@ -128,6 +145,18 @@ export function WhoSaidIt({
                 size={104}
               />
               <Word word={word} direction={direction} lang={lang} size={22} />
+              <SpeakerIcon size={26} color={colors.teal} />
+            </BigButton>
+            <BigButton
+              onPress={() => onPick(box)}
+              disabled={disabled}
+              label={`Choose the ${box} one`}
+              color={solved && box === answer ? colors.gold : colors.card}
+              size={72}
+              style={styles.pick}
+              testID={`pick-${box}`}
+            >
+              <TickIcon size={36} color={colors.teal} />
             </BigButton>
           </Wiggle>
         ))}
@@ -288,6 +317,9 @@ const CARD = 128;
 const styles = StyleSheet.create({
   column: { alignItems: "center", gap: space.lg },
   row: { flexDirection: "row", justifyContent: "center", gap: space.md, flexWrap: "wrap" },
+  pair: { alignItems: "center" },
+  known: { fontFamily: fonts.latinRegular, fontSize: 26, color: colors.inkSoft },
+  pick: { marginTop: space.md },
   apart: { gap: space.xxl },
   words: { minHeight: 92 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },

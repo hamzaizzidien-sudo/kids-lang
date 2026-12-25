@@ -1,7 +1,7 @@
 import "../lib/i18n";
 import { Baloo2_500Medium, Baloo2_700Bold } from "@expo-google-fonts/baloo-2";
 import { BalooBhaijaan2_700Bold } from "@expo-google-fonts/baloo-bhaijaan-2";
-import { CharacterAudioContext } from "@kids-lang/characters";
+import { CharacterAudioContext, UnfoldSoundContext } from "@kids-lang/characters";
 import { colors } from "@kids-lang/ui";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -13,6 +13,7 @@ import { audio } from "../lib/audio";
 
 void SplashScreen.preventAutoHideAsync();
 
+const rustle = () => audio.effect("unfold");
 const FONT_WAIT_MS = 1500;
 
 export default function RootLayout() {
@@ -32,14 +33,16 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.paper }}>
       <CharacterAudioContext.Provider value={audio.play}>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.paper },
-            animation: "fade",
-          }}
-        />
+        <UnfoldSoundContext.Provider value={rustle}>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.paper },
+              animation: "fade",
+            }}
+          />
+        </UnfoldSoundContext.Provider>{" "}
       </CharacterAudioContext.Provider>
     </GestureHandlerRootView>
   );

@@ -237,6 +237,7 @@ describe("schemas", () => {
   it("accepts a new language as data only", () => {
     const de = {
       lang: "de",
+      nameIn: { "en-GB": "Test" },
       direction: "ltr",
       lexemes: { "animal.cat": { text: "Katze", audio: {}, review: { status: "draft" } } },
     };
@@ -282,7 +283,7 @@ describe("loader and CLI", () => {
 
   it("fails when an audio file is missing on disk", () => {
     const dir = copy();
-    rmSync(join(dir, "audio/tr/placeholder_chatterbox_animal.cat.wav"));
+    rmSync(join(dir, "audio/tr/chatterbox_animal.cat.mp3"));
     const { code, out } = run("--allow-draft", "--content", dir);
     expect(code).toBe(1);
     expect(out).toContain("[missing-asset]");

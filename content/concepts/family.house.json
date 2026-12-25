@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "house"
   },
+  "intro": { "en-GB": "Look! A house!" },
   "art": "art/placeholder_family.house.svg",
   "tags": ["family"]
 }

@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "baby"
   },
+  "intro": { "en-GB": "Look! A baby!" },
   "art": "art/placeholder_family.baby.svg",
   "tags": ["family"]
 }

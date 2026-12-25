@@ -2,6 +2,7 @@ import type { LanguagePack } from "@kids-lang/content-schema";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
 import { audioAssets } from "../content";
+import { lineFile } from "./lines";
 
 interface Spoken {
   text: string;
@@ -12,8 +13,12 @@ interface Spoken {
 const PLACEHOLDER = /(^|\/)placeholder_([a-z]+)_/;
 const TTS = "tts:";
 const MAX_CLIP_MS = 10_000;
+const EFFECT_GAP_MS = 250;
 
-// PLACEHOLDER: until real recordings exist, each character gets its own device-TTS pitch.
+/** Short sounds that play under the voices. */
+export type Effect = "unfold" | "right" | "oops" | "sticker" | "crease";
+
+// For lines with no recording: each character gets its own device-voice pitch.
 const PITCH: Record<string, number> = {
   guide: 1,
   cheerleader: 1.25,
@@ -23,8 +28,10 @@ const PITCH: Record<string, number> = {
   chatterbox: 1.05,
 };
 
-/** An audio ref that speaks text with on-device TTS (instructions, until recorded). */
-export function ttsRef(text: string, locale = "en-GB", character = "guide"): string {
+/** A character's recording of a line, or the device's own voice if it hasn't been recorded. */
+export function lineRef(text: string, character = "guide", locale = "en-GB"): string {
+  const file = lineFile(text, character);
+  if (locale === "en-GB" && file in audioAssets) return file;
   return TTS + JSON.stringify({ text, locale, pitch: PITCH[character] ?? 1 } satisfies Spoken);
 }
 
@@ -37,6 +44,9 @@ class AudioService {
   private players = new Map<string, AudioPlayer>();
   private words = new Map<string, Spoken>();
   private ready = false;
+  /** Ends the clip that's playing. One voice at a time. */
+  private endVoice?: () => void;
+  private sounds = new Map<string, number>();
 
   private async init() {
     if (this.ready) return;
@@ -63,7 +73,9 @@ class AudioService {
     }
   }
 
+  /** Says a word or a line, cutting off whoever was speaking. */
   play = async (ref: string): Promise<void> => {
+    this.stop();
     await this.init();
     if (ref.startsWith(TTS)) return speak(JSON.parse(ref.slice(TTS.length)) as Spoken);
     const placeholder = this.words.get(ref);
@@ -71,22 +83,52 @@ class AudioService {
     await this.preload([ref]);
     const player = this.players.get(ref);
     if (!player) return;
-    await player.seekTo(0);
+    this.stop();
     await new Promise<void>((resolve) => {
       const done = () => {
         clearTimeout(timeout);
         sub.remove();
+        if (this.endVoice === end) this.endVoice = undefined;
         resolve();
       };
-      const sub = player.addListener("playbackStatusUpdate", (s) => s.didJustFinish && done());
-      const timeout = setTimeout(done, MAX_CLIP_MS);
+      const end = () => {
+        player.pause();
+        done();
+      };
+      const sub = player.addListener("playbackStatusUpdate", (s) => {
+        if (s.didJustFinish || s.error) done();
+      });
+      // If a clip never reports finishing, the lesson still carries on.
+      const timeout = setTimeout(
+        done,
+        player.duration ? player.duration * 1000 + 600 : MAX_CLIP_MS,
+      );
+      this.endVoice = end;
+      void player.seekTo(0).catch(() => undefined);
       player.play();
     });
   };
 
+  /** Plays a sound effect without interrupting the voices. */
+  effect = (name: Effect) => this.sound(`audio/sfx/${name}.mp3`);
+
+  /** The same, for a sound that belongs to a word, such as a meow. */
+  sound = (ref: string) => {
+    const now = Date.now();
+    // Several characters unfolding together make one rustle, not a crowd.
+    if (now - (this.sounds.get(ref) ?? 0) < EFFECT_GAP_MS) return;
+    this.sounds.set(ref, now);
+    void this.preload([ref]).then(() => {
+      const player = this.players.get(ref);
+      void player?.seekTo(0).catch(() => undefined);
+      player?.play();
+    });
+  };
+
+  /** Silences the voices. Anything waiting for them to finish carries on at once. */
   stop() {
     Speech.stop();
-    this.players.forEach((p) => p.pause());
+    this.endVoice?.();
   }
 }
 

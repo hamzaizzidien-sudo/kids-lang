@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "friend"
   },
+  "intro": { "en-GB": "Look! A friend!" },
   "art": "art/placeholder_greeting.friend.svg",
   "tags": ["greeting"]
 }
