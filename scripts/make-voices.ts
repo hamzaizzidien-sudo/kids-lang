@@ -17,12 +17,15 @@ interface Voice {
 interface Sound {
   prompt: string;
   seconds: number;
+  /** How loud its loudest moment is, in dB. Left out, it's kept well under the voices. */
+  peak?: number;
 }
 interface Clip {
   ref: string;
   path: string;
   body: object;
   loudness: number;
+  peak?: number;
   /** Anything quieter than this at either end is trimmed. */
   silence: string;
 }
@@ -68,7 +71,7 @@ for (const [who, lines] of Object.entries(linesFor(bundle.concepts, bundle.packs
   for (const line of lines)
     recordings.push(speech(lineFile(line, who), line, "en", voices.characters[who]!));
 }
-for (const [name, { prompt, seconds }] of Object.entries({
+for (const [name, { prompt, seconds, peak }] of Object.entries({
   ...voices.effects,
   ...voices.sounds,
 })) {
@@ -78,6 +81,7 @@ for (const [name, { prompt, seconds }] of Object.entries({
     body: { text: prompt, duration_seconds: seconds, prompt_influence: 0.5 },
     // Quieter than speech, so an effect never hides a word.
     loudness: -24,
+    peak,
     // Paper rustles fade slowly, so keep their tails.
     silence: "-70dB",
   });
@@ -107,7 +111,7 @@ if (failed.length) {
 }
 console.log("✓ Done. Run `pnpm build-packs` next.");
 
-async function record({ ref, path, body, loudness, silence }: Clip) {
+async function record({ ref, path, body, loudness, peak, silence }: Clip) {
   // curl, because it follows the machine's proxy settings.
   const key = process.env.ELEVENLABS_API_KEY;
   const mp3 = await run("curl", [
@@ -121,8 +125,15 @@ async function record({ ref, path, body, loudness, silence }: Clip) {
   writeFileSync(raw, mp3);
   // Trim silence at both ends, so words follow on promptly, and make every clip as loud as the rest.
   const trim = `silenceremove=start_periods=1:start_threshold=${silence},areverse`;
-  const filter = `${trim},${trim},apad=pad_dur=0.12,loudnorm=I=${loudness}:TP=-1.5`;
   try {
+    let level = `loudnorm=I=${loudness}:TP=-1.5`;
+    if (peak !== undefined) {
+      // Loudness can't be measured well on a sound this short, so set its loudest moment instead.
+      const look = ["-hide_banner", "-i", raw, "-af", "volumedetect", "-f", "null", "-"];
+      const loudest = /max_volume: (-?[\d.]+) dB/.exec((await runBoth("ffmpeg", look)).stderr);
+      level = `volume=${peak - Number(loudest?.[1] ?? 0)}dB`;
+    }
+    const filter = `${trim},${trim},apad=pad_dur=0.12,${level}`;
     const out = ["-ar", "44100", "-ac", "1", "-b:a", "64k", "-map_metadata", "-1", file];
     await run("ffmpeg", [
       "-y",
@@ -144,4 +155,9 @@ async function record({ ref, path, body, loudness, silence }: Clip) {
 async function run(command: string, args: string[]): Promise<Buffer> {
   const options = { encoding: "buffer", maxBuffer: 1e8 } as const;
   return (await promisify(execFile)(command, args, options)).stdout;
+}
+
+/** For tools that report on stderr. */
+function runBoth(command: string, args: string[]) {
+  return promisify(execFile)(command, args);
 }

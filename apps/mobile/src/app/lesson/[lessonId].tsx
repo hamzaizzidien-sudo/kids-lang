@@ -7,7 +7,7 @@ import {
 } from "@kids-lang/characters";
 import {
   answer,
-  bounceWords,
+  gameWords,
   castFor,
   createSession,
   wordsIn,
@@ -60,6 +60,7 @@ const lessonLines = Object.entries(linesFor(concepts.values(), packs.values())).
   ([who, lines]) => (who === "explorer" ? [] : lines.map((line) => lineFile(line, who))),
 );
 const LISTEN_MS = 1800;
+const CHIME_MS = 550;
 /** What's missing? shows every picture at least this long, even if speech is unavailable. */
 const LOOK_MS = 2000;
 
@@ -228,6 +229,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         if (!moved) {
           // One word matched, more to go.
           setSession(result.next);
+          audio.effect("match");
           narrator.current?.tapReaction();
           return;
         }
@@ -236,7 +238,11 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         setAfter(result.next);
         audio.effect("right");
         void narrator.current?.celebrate();
-        void narrator.current?.talk(speak(line, state.view.host));
+        // The chime rings out before anyone speaks over it.
+        await wait(CHIME_MS);
+        if (alive.current && turn.current === mine) {
+          void narrator.current?.talk(speak(line, state.view.host));
+        }
       } else {
         // Gentle retry: Kiko does oops, the right item wiggles, and the prompt repeats.
         setSession(result.next);
@@ -277,10 +283,10 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
     });
     // The lesson is saved, so leaving the game early loses nothing.
     router.replace({
-      pathname: "/bounce",
+      pathname: "/game",
       params: {
         lesson: lesson.id,
-        words: bounceWords(session.exercises, wordsBefore(lesson)).join(),
+        words: gameWords(session.exercises, wordsBefore(lesson)).join(),
         sticker: done.reward.sticker ?? "",
         crease: firstTime ? lesson.id : "",
       },

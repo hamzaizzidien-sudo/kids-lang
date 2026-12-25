@@ -1,7 +1,7 @@
 import type { CharacterId, Concept, LanguagePack } from "@kids-lang/content-schema";
 import { enGB } from "./strings";
 
-const { bounce, lesson, profiles, language, reward, world, units } = enGB;
+const { games, lesson, profiles, language, reward, world, units } = enGB;
 const speaking = [lesson.sayIt, lesson.sayItTurn, ...lesson.correct];
 
 /** The first half of meeting a word: says which language comes next. */
@@ -32,16 +32,16 @@ export const linesFor = (
     lesson.whatsMissing,
     lesson.paperPairs,
     lesson.dragMatch,
-    bounce.intro,
-    bounce.again,
+    ...[games.bounce, games.peekaboo, games.boats].flatMap((g) => [g.intro, g.again]),
     ...speaking,
   ],
-  cheerleader: [...speaking, reward.sticker],
+  cheerleader: [...speaking, reward.sticker, reward.hooray],
   silly: [lesson.oops],
   // Mina steps in for Kiko when a frog is one of the pictures.
-  calm: [lesson.oops, reward.goodbye],
+  calm: [lesson.oops],
   explorer: [
     reward.sticker,
+    reward.hooray,
     world.crease,
     ...Object.values(units).map((unit) => world.intro.replace("{{unit}}", unit)),
   ],

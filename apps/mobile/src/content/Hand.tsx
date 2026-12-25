@@ -1,4 +1,15 @@
 import { colors } from "@kids-lang/ui";
+import { useEffect } from "react";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
 
 /** A paper hand, showing where to touch. */
@@ -11,3 +22,22 @@ export function Hand() {
     </Svg>
   );
 }
+
+/** The hand taps over and over, wherever it's put. */
+export function TappingHand({ style: place }: { style?: StyleProp<ViewStyle> }) {
+  const down = useSharedValue(0);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) return;
+    const move = { duration: 420, easing: Easing.inOut(Easing.quad) };
+    down.value = withRepeat(withSequence(withTiming(1, move), withTiming(0, move)), -1);
+  }, [down, reduce]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: down.value * -16 }] }));
+  return (
+    <Animated.View style={[styles.hand, place, style]} pointerEvents="none" testID="hand">
+      <Hand />
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({ hand: { position: "absolute" } });

@@ -43,14 +43,24 @@ export const enGB = {
     oops: "Oops! Try again!",
     exit: "Hold to leave",
   },
-  bounce: {
-    intro: "Let's play Bounce! Tap the picture that matches the word, and fly up, up, up!",
-    again: "Let's play Bounce!",
+  games: {
+    bounce: {
+      intro: "Let's play Bounce! Tap the picture that matches the word, and fly up, up, up!",
+      again: "Let's play Bounce!",
+    },
+    peekaboo: {
+      intro: "Let's play Peekaboo! Look who's hiding. Then listen, and open the right flap!",
+      again: "Let's play Peekaboo!",
+    },
+    boats: {
+      intro: "Let's sail paper boats! Listen to the word, then send the boat to its island!",
+      again: "Let's sail paper boats!",
+    },
     top: "You did it!",
   },
   reward: {
     sticker: "You earned a sticker!",
-    goodbye: "Bye bye! See you soon!",
+    hooray: "Hooray! Look what you can say!",
     next: "Next",
     home: "Back to the map",
   },

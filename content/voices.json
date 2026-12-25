@@ -51,8 +51,9 @@
       "seconds": 0.8
     },
     "right": {
-      "prompt": "Short gentle happy two-note wooden marimba chime, children's game correct answer, soft",
-      "seconds": 1
+      "prompt": "Bright happy correct-answer jingle, three quick rising glockenspiel and marimba notes ending on a sparkling high note, joyful, children's game, clean, no voice",
+      "seconds": 1.2,
+      "peak": 0
     },
     "oops": {
       "prompt": "Short soft silly rubber boing, playful cartoon, gentle, children's game",
@@ -69,6 +70,26 @@
     "bounce": {
       "prompt": "One soft springy paper trampoline bounce with a light whoosh upwards, playful, children's game, dry, no music",
       "seconds": 0.7
+    },
+    "match": {
+      "prompt": "One short bright cheerful xylophone ding, children's game, clean, no voice",
+      "seconds": 0.6,
+      "peak": -6
+    },
+    "hooray": {
+      "prompt": "Short joyful celebration fanfare, toy trumpet and glockenspiel flourish with a small group of children cheering hooray",
+      "seconds": 2.5,
+      "peak": -4
+    },
+    "flap": {
+      "prompt": "One small stiff paper card flap flipping open, quick crisp flick, close up, dry, no music",
+      "seconds": 0.5,
+      "peak": -8
+    },
+    "splash": {
+      "prompt": "Tiny gentle playful water splash and ripple, a small paper boat setting off, children's game, no music",
+      "seconds": 0.9,
+      "peak": -9
     }
   },
   "sounds": {
