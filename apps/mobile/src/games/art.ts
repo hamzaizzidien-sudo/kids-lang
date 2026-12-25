@@ -55,3 +55,38 @@ export const PASSING: Array<{ name: SceneryName; x: number; at: number; size: nu
   { name: "cloud", x: 0.18, at: 0.76, size: 120 },
   { name: "sun", x: 0.5, at: 0.95, size: 130 },
 ];
+
+/** The horizon, then paper waves. In a 100 × 100 box. */
+export const SEA_FACETS: PaperFacet[] = [
+  f("0,0 100,0 100,16 0,16", "#CFE9F2"),
+  f("0,0 60,0 0,16", "#E1F2F7"),
+  ...["#8FD0E0", "#74C1D8", "#5BAFCC", "#489DBF", "#3A8CB1"].flatMap((color, i) => {
+    const top = 14 + i * 17;
+    const lean = i % 2 ? 12 : 0;
+    const crests = [0, 1, 2, 3, 4].map((n) => n * 25 - lean);
+    return [
+      f(`-15,${top + 4} 115,${top + 4} 115,${top + 23} -15,${top + 23}`, color),
+      ...crests.flatMap((x) => [
+        f(`${x},${top + 5} ${x + 12},${top} ${x + 12},${top + 9}`, mix(color, "#FFFFFF", 0.25)),
+        f(
+          `${x + 12},${top} ${x + 25},${top + 5} ${x + 12},${top + 9}`,
+          mix(color, "#1F5F80", 0.12),
+        ),
+      ]),
+    ];
+  }),
+];
+
+/** Hull colours: middle, dark, light. */
+const HULLS = [
+  ["#E66A5C", "#C24A43", "#F08A7C"],
+  ["#F2C14E", "#D9A02F", "#FBDD7A"],
+  ["#A98BD6", "#8668B8", "#C3ABE6"],
+  ["#7DBB62", "#5C9A45", "#A0D488"],
+] as const;
+
+/** Each boat is folded from different paper. */
+export const boatFor = (n: number): PaperFacet[] =>
+  SCENERY.boat.map((facet, i) =>
+    i < 2 ? facet : { ...facet, fill: HULLS[n % HULLS.length]![i - 2]! },
+  );

@@ -2,18 +2,15 @@ import { Wiggle, colors } from "@kids-lang/ui";
 import { useEffect } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import Animated, {
-  Easing,
   ZoomIn,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
-  withRepeat,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
 import { ConceptPicture, meaningOf } from "../content/art";
-import { Hand } from "../content/Hand";
+import { TappingHand } from "../content/Hand";
 
 export const SPRING_HEIGHT = 34;
 
@@ -66,24 +63,8 @@ export function Pad({
             </Svg>
           </Animated.View>
         </Wiggle>
-        {hand && <TappingHand />}
+        {hand && <TappingHand style={styles.hand} />}
       </Pressable>
-    </Animated.View>
-  );
-}
-
-function TappingHand() {
-  const down = useSharedValue(0);
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (reduce) return;
-    const move = { duration: 420, easing: Easing.inOut(Easing.quad) };
-    down.value = withRepeat(withSequence(withTiming(1, move), withTiming(0, move)), -1);
-  }, [down, reduce]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: down.value * -16 }] }));
-  return (
-    <Animated.View style={[styles.hand, style]} pointerEvents="none" testID="hand">
-      <Hand />
     </Animated.View>
   );
 }

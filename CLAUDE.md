@@ -146,11 +146,15 @@ Fail the build if any of these is true:
 Topics follow how children pick up words, not a random list: hello & goodbye, family, animals, food & fruit, body, toys, clothes, numbers, colours, feelings. Each unit's `why` gives the reason. The map is one path in that order, and one lesson is open at a time. Grown-ups can open them all in their area (`openAll`).
 
 ### End-of-lesson games
-A lesson goes: activities, a game, then the sticker. The lesson is saved before the game starts, so leaving it early loses nothing.
-- **Bounce (built)** (`bounce.ts`, `apps/mobile/src/app/bounce.tsx`): hear a word, tap its picture, and the paper bird bounces off it, up from the meadow to the sun. 8 rounds, or 12 after a Big Fold; 2 pads at level 1, then 3.
-- It can't be lost and has no time limit. A wrong pad is a small bounce, then the word again with the right picture wiggling. A child who waits gets the word again and a paper hand showing where to tap.
-- Games use only words the child has met; a new word needs 3 activities in its lesson first (`bounceWords`). They are practice, so they never change what counts as known.
-- Nilo explains the game in full for the first 2 lessons, then just names it. A paper plane replaces the bird when "bird" is one of the words.
+A lesson goes: activities, a game, the sticker, then a celebration. The lesson is saved before the game starts, so leaving it early loses nothing.
+- Rules live in `packages/engine/src/games.ts` (`createGame`, `playRound`). `gameFor` picks the game from the lesson's place in its topic, so no two lessons running end the same way. A Big Fold always ends with a long Bounce.
+- Screens live in `apps/mobile/src/games`. `useWordGame` and `GameFrame` hold everything the games share, so a new game is only its own scene.
+- **Bounce:** hear a word, tap its picture, and the paper bird bounces off it, up from the meadow to the sun. 8 rounds, or 12 after a Big Fold; 2 pads at level 1, then 3.
+- **Peekaboo:** everyone peeks out of the paper house, the flaps close, then a name is called. A wrong flap says who was there and stays open. 6 rounds, up to 3 flaps. Sayings are never hidden, so topics made of sayings skip it.
+- **Paper boats:** hear a word and send the boat to its island, by dragging it or tapping the island. 2 seas of 4 boats.
+- No game can be lost or has a time limit. A wrong picture costs nothing: the word is said again with the right picture wiggling. A child who waits gets the word again and a paper hand showing where to tap.
+- Games use only words the child has met; a new word needs 3 activities in its lesson first (`gameWords`). They are practice, so they never change what counts as known.
+- Nilo explains each game in full the first 2 times, then just names it. In Bounce, a paper plane replaces the bird when "bird" is one of the words.
 
 ### Launch templates (3–5)
 `listenTap`, `whoSaidIt`, `dragMatch`, `sayIt`, `popBubbles`, `singAlong`, `storyMoment`.
@@ -167,7 +171,7 @@ The cast is final: five **folded-paper** animal narrators, faceted like origami.
 | `guide` | Nilo | otter | The Guide | Every instruction, pointing at choices |
 | `cheerleader` | Zuzu | rabbit | The Cheerleader | Right answers, rewards, end of lesson |
 | `silly` | Kiko | frog | The Silly friend | Wrong answers (oops and retry), songs |
-| `calm` | Mina | turtle | The Calm friend | Stopping points, goodbye, bedtime mode |
+| `calm` | Mina | turtle | The Calm friend | Bedtime mode, and stepping in for Kiko |
 | `explorer` | Tamu | monkey | The Explorer | World map, introducing each new unit and its words |
 
 `CharacterId` maps to the art's `kind` as follows: guide→otter, cheerleader→rabbit, silly→frog, calm→turtle, explorer→monkey. Keep the mapping in one place.
@@ -248,10 +252,11 @@ interface CharacterController {
 - Touch targets of at least 64pt. Tolerate imprecise taps.
 - Every prompt has a large replay-audio button.
 - **Listening is never an answer.** Where a sound is one of the choices, tapping it plays it again, as often as the child likes, and answering is a separate step (in `whoSaidIt`, the tick under each chatterbox).
+- **A right answer always sounds good.** The `right` chime plays first, then the praise, so neither hides the other. Each correct match along the way gets a small `match` ding.
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
-- A session is 5–6 exercises, then a game, then a sticker, then the `calm` character (Mina) says goodbye, then the child makes the crease on the map (that is the world update).
+- A session is 5–6 exercises, then a game, then a sticker, then everyone celebrates what the child can now say (never a goodbye: the lesson ends on a high), then the child makes the crease on the map (that is the world update).
 - Every character that comes on screen uses `appear()`, so the unfold is the app's signature moment. The `explorer` (Tamu) unfolds on the world map to introduce a new unit.
-- **Moving on is the child's choice.** `NextBar`, the same big green button, sits at the foot of every screen that can be left: new words, answered activities, sticker, goodbye, crease and map. Green (`colors.go`) button means "next" and nothing else. Screens never move on by themselves.
+- **Moving on is the child's choice.** `NextBar`, the same big green button, sits at the foot of every screen that can be left: new words, answered activities, sticker, celebration, crease and map. Green (`colors.go`) button means "next" and nothing else. Screens never move on by themselves.
 - Leaving a lesson takes a hold-to-exit gesture, so accidental taps don't end it.
 - No streak loss is ever shown to a child.
 - **Words on screen** (`captions`, on by default, switched in the grown-ups' area) write out what is said, so an adult can help. Nothing may depend on the child reading. A word's meaning is held back while it would give the answer away.
