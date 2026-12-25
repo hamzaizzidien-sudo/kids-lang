@@ -9,12 +9,30 @@ jest.mock("expo-speech", () => ({
 
 jest.mock("expo-audio", () => ({
   setAudioModeAsync: jest.fn(async () => undefined),
+  requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  RecordingPresets: { HIGH_QUALITY: {} },
+  useAudioRecorder: jest.fn(() => ({
+    uri: null,
+    prepareToRecordAsync: jest.fn(async () => undefined),
+    record: jest.fn(),
+    stop: jest.fn(async () => undefined),
+    getStatus: jest.fn(() => ({ metering: -160 })),
+  })),
   createAudioPlayer: jest.fn(() => ({
     play: jest.fn(),
     pause: jest.fn(),
+    remove: jest.fn(),
     seekTo: jest.fn(async () => undefined),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
   })),
+}));
+
+jest.mock("expo-file-system", () => ({
+  Paths: { cache: "cache" },
+  File: class {
+    exists = false;
+    delete() {}
+  },
 }));
 
 jest.mock("expo-sqlite/kv-store", () => {

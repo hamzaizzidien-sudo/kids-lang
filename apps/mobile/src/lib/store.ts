@@ -84,6 +84,9 @@ interface AppState {
   /** For grown-ups looking around: every built lesson is playable, whatever the order. */
   openAll: boolean;
   setOpenAll(on: boolean): void;
+  /** Whether a grown-up has let the app listen. Unset until they've been asked. */
+  microphone?: boolean;
+  setMicrophone(on: boolean): void;
   addProfile(nickname: string, avatar: CharacterId): string;
   removeProfile(id: string): void;
   selectProfile(id: string): void;
@@ -109,6 +112,9 @@ export const useApp = create<AppState>()(
       openAll: false,
       setOpenAll(openAll) {
         set({ openAll });
+      },
+      setMicrophone(microphone) {
+        set({ microphone });
       },
       addProfile(nickname, avatar) {
         const id = `p${Date.now().toString(36)}`;

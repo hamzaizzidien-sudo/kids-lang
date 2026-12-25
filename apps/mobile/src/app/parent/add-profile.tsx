@@ -11,7 +11,7 @@ import { useApp } from "../../lib/store";
 /** Add a local player: a nickname and a character only (CLAUDE.md §8). */
 export default function AddProfile() {
   const { t } = useTranslation();
-  const addProfile = useApp((s) => s.addProfile);
+  const { addProfile, microphone } = useApp();
   const [nickname, setNickname] = useState("");
   const [avatar, setAvatar] = useState<CharacterId>("guide");
 
@@ -19,6 +19,8 @@ export default function AddProfile() {
     if (!nickname.trim()) return;
     addProfile(nickname, avatar);
     router.dismissTo("/");
+    // Asked once, while the grown-up is here.
+    if (microphone === undefined) router.push("/parent/microphone");
   };
 
   return (

@@ -7,11 +7,17 @@ import type {
   ShadowMatchView,
   WordView,
 } from "@kids-lang/engine";
-import { BigButton, MicIcon, SpeakerIcon, Wiggle, colors, space } from "@kids-lang/ui";
+import { BigButton, MicIcon, SpeakerIcon, TickIcon, Wiggle, colors, space } from "@kids-lang/ui";
 import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 import { ConceptPicture, meaningOf } from "../content/art";
 import { CARD_GAP, useCardSize } from "../lib/useCardSize";
 import { Word } from "./Word";
@@ -67,35 +73,99 @@ export function ListenTap({
   );
 }
 
+/** What the speaking activity is doing. "Aloud" is without a microphone: the child taps a tick. */
+export type Speaking = "aloud" | "ready" | "listening" | "playing";
+
+/** The child says the word. With a microphone, paper strips dance to their voice. */
 export function SayIt({
   state,
   solved,
   onSay,
   disabled,
-  listening,
+  speaking,
+  level,
   lang,
 }: ActivityProps & {
   state: ExerciseState & { view: SayItView };
   onSay: () => void;
-  listening: boolean;
+  speaking: Speaking;
+  /** How loud the child is, 0 to 1. */
+  level: SharedValue<number>;
 }) {
   const { prompt, direction } = state.view;
   return (
     <View style={styles.sayIt}>
       <ConceptPicture conceptId={prompt.conceptId} size={124} />
       <Word word={prompt} direction={direction} lang={lang} size={30} meaning />
-      <BigButton
-        onPress={onSay}
-        disabled={disabled}
-        label="Say it"
-        size={92}
-        color={listening || solved ? colors.gold : colors.coral}
-        testID="say-it"
-      >
-        <MicIcon size={54} color={colors.ink} />
-      </BigButton>
+      <View style={styles.voice}>
+        <Strips level={level} on={speaking === "listening"} />
+        <BigButton
+          onPress={onSay}
+          // With a microphone the child can have as many goes as they like.
+          disabled={
+            speaking === "aloud" ? disabled : speaking !== "listening" && disabled && !solved
+          }
+          label={speaking === "aloud" ? "I said it" : "Say it"}
+          size={92}
+          color={speaking === "ready" && !solved ? colors.coral : colors.gold}
+          testID="say-it"
+        >
+          {speaking === "aloud" ? (
+            <TickIcon size={54} color={colors.ink} />
+          ) : speaking === "playing" ? (
+            <SpeakerIcon size={54} color={colors.ink} />
+          ) : (
+            <MicIcon size={54} color={colors.ink} />
+          )}
+        </BigButton>
+        <Strips level={level} on={speaking === "listening"} mirrored />
+      </View>
     </View>
   );
+}
+
+const STRIPS = [
+  { color: colors.coral, share: 0.45 },
+  { color: colors.gold, share: 0.75 },
+  { color: colors.teal, share: 1 },
+];
+const STRIP = 60;
+
+/** Paper strips that grow with the child's voice, so they can see they're being heard. */
+function Strips({
+  level,
+  on,
+  mirrored,
+}: {
+  level: SharedValue<number>;
+  on: boolean;
+  mirrored?: boolean;
+}) {
+  return (
+    <View
+      style={[styles.strips, mirrored && styles.mirrored, !on && styles.off]}
+      testID={on && !mirrored ? "listening" : undefined}
+    >
+      {STRIPS.map((strip) => (
+        <Strip key={strip.color} {...strip} level={level} />
+      ))}
+    </View>
+  );
+}
+
+function Strip({
+  color,
+  share,
+  level,
+}: {
+  color: string;
+  share: number;
+  level: SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scaleY: withTiming(0.18 + 0.82 * share * level.value, { duration: 90 }) }],
+  }));
+  return <Animated.View style={[styles.strip, { backgroundColor: color }, style]} />;
 }
 
 /** Finds which registered view a drag was let go over, forgiving near misses. */
@@ -269,4 +339,9 @@ const styles = StyleSheet.create({
   choices: { flexDirection: "row", justifyContent: "center", gap: CARD_GAP, flexWrap: "wrap" },
   drag: { gap: space.xl },
   sayIt: { alignItems: "center", gap: space.md },
+  voice: { flexDirection: "row", alignItems: "center", gap: space.md },
+  strips: { flexDirection: "row", alignItems: "center", gap: 6 },
+  mirrored: { transform: [{ scaleX: -1 }] },
+  off: { opacity: 0 },
+  strip: { width: 12, height: STRIP, borderWidth: 2, borderColor: colors.ink },
 });

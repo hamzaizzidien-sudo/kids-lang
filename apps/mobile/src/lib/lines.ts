@@ -5,7 +5,14 @@ import { enGB } from "./strings";
 
 const { album, box, chain, games, language, lesson, missions, myWorld, profiles } = enGB;
 const { reward, stars, units, world } = enGB;
-const speaking = [lesson.sayIt, lesson.sayItTurn, ...lesson.correct];
+const speaking = [
+  lesson.sayIt,
+  lesson.sayItTurn,
+  lesson.sayItAloud,
+  lesson.sayItYou,
+  lesson.sayItQuiet,
+  ...lesson.correct,
+];
 
 /** The first half of meeting a word: says which language comes next. */
 export const inLanguage = (pack: LanguagePack, uiLang: string) =>

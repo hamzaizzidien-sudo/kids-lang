@@ -53,8 +53,9 @@ import {
   WhoSaidIt,
   type Folding,
 } from "../../lesson/activities";
+import { useVoice } from "../../lib/useVoice";
 import { FOLD_AWAY_MS, SECOND_FOLD_MS } from "../../lesson/FoldingCard";
-import { DragMatch, ListenTap, SayIt } from "../../lesson/exercises";
+import { DragMatch, ListenTap, SayIt, type Speaking } from "../../lesson/exercises";
 import { FittedWord } from "../../lesson/Word";
 import { audio, lineRef } from "../../lib/audio";
 import { UI_LANGUAGE } from "../../lib/i18n";
@@ -69,7 +70,6 @@ const JOKERS = ["silly", "calm"] as const;
 const lessonLines = Object.entries(linesFor(concepts.values(), packs.values())).flatMap(
   ([who, lines]) => (who === "explorer" ? [] : lines.map((line) => lineFile(line, who))),
 );
-const LISTEN_MS = 1800;
 const CHIME_MS = 550;
 /** What's missing? shows every picture at least this long, even if speech is unavailable. */
 const LOOK_MS = 2000;
@@ -111,7 +111,14 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [kikoVisible, setKikoVisible] = useState(false);
-  const [listening, setListening] = useState(false);
+  const microphone = useApp((s) => s.microphone);
+  const voice = useVoice();
+  /** Turned off for this lesson if the microphone doesn't answer. */
+  const [micFailed, setMicFailed] = useState(false);
+  const micOn = Boolean(microphone) && !micFailed;
+  const [speaking, setSpeaking] = useState<Speaking>("ready");
+  /** Nobody was heard, so the child may move on without speaking. */
+  const [mayPass, setMayPass] = useState(false);
   const [fold, setFold] = useState<Folding>("flat");
   const reduceMotion = useReducedMotion();
   /** What the host is saying, for the speech bubble. */
@@ -128,6 +135,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const alive = useRef(true);
   /** One answer at a time, however fast the taps: state alone updates too late to stop a second. */
   const answering = useRef(false);
+  /** Set at once, unlike `speaking`, so fast taps can't start it twice. */
   const hearing = useRef(false);
   /** Goes up whenever the lesson moves on, so an older screen's speech stops there. */
   const turn = useRef(0);
@@ -212,7 +220,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         case "sayIt":
           await say("sayIt");
           await words();
-          await say("sayItTurn");
+          await say(micOn ? "sayItTurn" : "sayItAloud");
           break;
         default:
           await say(lineFor(v));
@@ -220,13 +228,14 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
       }
       if (current()) n?.setMood("listening");
     },
-    [pack, reduceMotion, speak, t],
+    [micOn, pack, reduceMotion, speak, t],
   );
 
   // Speak each new exercise once the narrator has unfolded.
   const index = session.index;
   useEffect(() => {
     setFold("flat");
+    setMayPass(false);
     if (view) setCaption(openingLine(view, t));
     if (!ready || !view) return;
     // A cat meows as its picture unfolds. Only on meeting it: later on, that would give it away.
@@ -293,6 +302,13 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const moveOn = () => {
     turn.current++;
     audio.stop();
+    voice.cancel();
+    hearing.current = false;
+    setSpeaking("ready");
+    if (!after && view?.template === "sayIt") {
+      const { next } = answer(session, { type: "say" });
+      return next.complete ? finish(next) : setSession(next);
+    }
     if (!after) return void respond({ type: "next" });
     if (after.complete) return finish(after);
     setSession(after);
@@ -323,20 +339,59 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
     });
   };
 
+  /** Listens until the child has spoken, then plays the word and their own voice, side by side. */
   const sayIt = async () => {
-    // PLACEHOLDER: on-device speech recognition comes with a dev build. Nothing is recorded:
-    // the child's attempt is rewarded either way (CLAUDE.md §8).
-    if (hearing.current || after) return;
-    hearing.current = true;
+    // A second tap means "I've finished".
+    if (hearing.current) return voice.done();
+    if (answering.current || view?.template !== "sayIt") return;
     // The child's turn: stop talking over them.
-    turn.current++;
+    const mine = ++turn.current;
     audio.stop();
-    setListening(true);
-    narrator.current?.setMood("listening");
-    await wait(LISTEN_MS);
-    hearing.current = false;
-    setListening(false);
-    if (alive.current) await respond({ type: "say" });
+    if (!micOn) return respond({ type: "say" });
+    hearing.current = true;
+    const current = () => alive.current && turn.current === mine;
+    const sayLine = async (key: string) => {
+      const line = t(`lesson.${key}`);
+      setCaption(line);
+      if (after) setPraised(line);
+      await narrator.current?.talk(speak(line, view.host));
+    };
+    let recording: string | undefined;
+    try {
+      narrator.current?.setMood("listening");
+      const heard = await voice.listen(() => current() && setSpeaking("listening"));
+      if (heard.kind === "heard") recording = heard.uri;
+      if (!current()) return;
+      switch (heard.kind) {
+        case "off":
+          hearing.current = false;
+          setMicFailed(true);
+          await sayLine("sayItAloud");
+          return;
+        case "quiet":
+          // The child can try again without waiting for the end of the sentence.
+          hearing.current = false;
+          setSpeaking("ready");
+          setMayPass(true);
+          audio.effect("unfold");
+          await sayLine("sayItQuiet");
+          return;
+        case "stopped":
+          return;
+      }
+      setSpeaking("playing");
+      await chatterbox.current?.say(view.prompt.audio);
+      if (current()) await sayLine("sayItYou");
+      if (current()) await audio.playRecording(heard.uri);
+    } finally {
+      if (recording) voice.forget(recording);
+      // If the turn has moved on, a newer one may be listening already.
+      if (turn.current === mine) {
+        hearing.current = false;
+        if (alive.current) setSpeaking("ready");
+      }
+    }
+    if (current() && !after) await respond({ type: "say" });
   };
 
   const playWord = (w: WordView) => {
@@ -358,7 +413,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const solved = Boolean(after);
   const common = { disabled: busy || !ready || solved, solved, lang };
   const shown = solved ? finished(state) : state;
-  const replay = () => !busy && void prompt(view);
+  const replay = () => !busy && !hearing.current && void prompt(view);
   const line = kikoVisible ? t("lesson.oops") : solved ? praised : caption;
   // Kiko the frog steps aside when a frog is one of the pictures.
   const joker = castFor(JOKERS, wordsIn(view));
@@ -461,16 +516,18 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         )}
         {view.template === "sayIt" && (
           <SayIt
+            key={index}
             {...common}
             state={{ ...shown, view }}
             onSay={() => void sayIt()}
-            listening={listening}
+            speaking={micOn ? speaking : "aloud"}
+            level={voice.level}
           />
         )}
       </Fit>
 
       <NextBar
-        visible={solved || view.template === "meet"}
+        visible={solved || view.template === "meet" || (view.template === "sayIt" && mayPass)}
         onPress={moveOn}
         disabled={!ready}
         label={t(after?.complete ? "lesson.finish" : "lesson.next")}

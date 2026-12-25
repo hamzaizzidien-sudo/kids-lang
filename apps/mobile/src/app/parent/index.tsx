@@ -14,6 +14,7 @@ export default function ParentSettings() {
   const { t } = useTranslation();
   const { profiles, activeId, selectProfile, setLanguage, removeProfile, resetProgress } = useApp();
   const { captions, setCaptions, openAll, setOpenAll, setGoal } = useApp();
+  const { microphone, setMicrophone } = useApp();
   const active = profiles.find((p) => p.id === activeId);
 
   return (
@@ -85,6 +86,14 @@ export default function ParentSettings() {
             testID="try-games"
           />
         )}
+        <BigButton
+          onPress={() => (microphone ? setMicrophone(false) : router.push("/parent/microphone"))}
+          label={t(microphone ? "parent.micOn" : "parent.micOff")}
+          size={64}
+          color={microphone ? colors.leaf : colors.card}
+          testID="microphone"
+        />
+        <Text style={styles.hint}>{t("parent.micHint")}</Text>
         <BigButton
           onPress={() => setCaptions(!captions)}
           label={t(captions ? "parent.captionsOn" : "parent.captionsOff")}

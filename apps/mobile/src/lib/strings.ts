@@ -39,6 +39,9 @@ export const enGB = {
     dragMatch: "Listen, and drag each word to its picture!",
     sayIt: "Can you say…",
     sayItTurn: "Your turn! Tap the microphone and say it.",
+    sayItAloud: "Your turn! Say it out loud, then tap the tick.",
+    sayItYou: "And now, here's you!",
+    sayItQuiet: "I can't hear you yet. Tap the microphone and try again!",
     correct: ["Yes!", "Well done!", "Brilliant!", "You did it!"],
     oops: "Oops! Try again!",
     exit: "Hold to leave",
@@ -194,6 +197,20 @@ export const enGB = {
     captionsOff: "Words on screen: off",
     games: "Try the games",
     gamesHint: "Play any game with a few words. It doesn't earn or change anything.",
+    micOn: "Listening to your child: on",
+    micOff: "Listening to your child: off",
+    micHint: "Hears your child say each word, then plays their voice back to them.",
+    micTitle: "Can we listen?",
+    micWhat:
+      "In each lesson, your child says a word out loud. With the microphone on, the app waits until they've spoken, then plays their voice back so they can compare.",
+    micPrivate:
+      "Their voice never leaves this device. Each recording is played once, then deleted.",
+    micNotJudged:
+      "The app doesn't mark how they said it. Without the microphone, they say the word and tap a tick instead.",
+    micTurnOn: "Turn on the microphone",
+    micNotNow: "Not now",
+    micRefused:
+      "The microphone isn't available. Allow it for this app in your device's settings, then try again.",
     captionsHint: "Shows what the characters say, so a grown-up can read along and help.",
   },
 };
