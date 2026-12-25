@@ -33,6 +33,7 @@ export default function GameScreen() {
   const { lesson: lessonId = "", words = "", sticker, crease } = useLocalSearchParams<Params>();
   const profile = useActiveProfile();
   const captions = useApp((s) => s.captions);
+  const finishGame = useApp((s) => s.finishGame);
   const lang = profile?.lang;
   const [game] = useState(() => {
     const lesson = findLesson(lessonId);
@@ -60,6 +61,7 @@ export default function GameScreen() {
       lang={lang}
       captions={captions}
       learning={goes <= LEARNING_GAMES}
+      onFinish={() => finishGame(game.rounds.length)}
       onLeave={() => router.replace(reward)}
     />
   );

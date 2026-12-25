@@ -1,5 +1,5 @@
 import { PaperCharacter } from "@kids-lang/characters";
-import { dueWords } from "@kids-lang/engine";
+import { dayOf, dueWords, missionDone, todayFor } from "@kids-lang/engine";
 import { BigButton, NextBar, colors, space } from "@kids-lang/ui";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
@@ -7,10 +7,12 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COURSE, SMOOTH_FOLD, units } from "../content";
-import { ConceptArt, meaningOf } from "../content/art";
-import { learningFor, useActiveProfile, useApp } from "../lib/store";
+import { ConceptArt, PaperArt, meaningOf } from "../content/art";
+import { hasReward, learningFor, useActiveProfile, useApp } from "../lib/store";
 import { useNarrator } from "../lib/useNarrator";
 import { lessonStops } from "../map/geometry";
+import { MISSION_ART, boxFacets } from "../rewards/art";
+import { StarCount } from "../rewards/pieces";
 import { ClosedTopic, OpenTopic, regionHeight } from "../map/TopicRegion";
 
 /** Offer extra revision once this many words are ready to come back. */
@@ -66,6 +68,7 @@ export default function World() {
   const due = dueWords(learning.progress, Date.now());
   const play = (lessonId: string) =>
     router.push({ pathname: "/lesson/[lessonId]", params: { lessonId } });
+  const today = todayFor(profile.rewards, dayOf(Date.now()), profile.id);
   const onCreased = () => setMade(waiting);
 
   return (
@@ -76,11 +79,47 @@ export default function World() {
             interactive={false}
             character={profile.avatar}
             mood="wave"
-            size={46}
+            size={40}
             appearOnMount={false}
           />
         </BigButton>
-        {due.length >= SMOOTH_WHEN_DUE && !waiting && (
+        {hasReward(profile, "quests") && (
+          <BigButton
+            onPress={() => router.push("/missions")}
+            label={t("missions.title")}
+            size={64}
+            testID="missions"
+          >
+            <PaperArt facets={MISSION_ART[today.missions[0]!]} size={36} />
+            <View style={styles.dots}>
+              {today.missions.map((id) => (
+                <View key={id} style={[styles.dot, missionDone(id, today.tally) && styles.done]} />
+              ))}
+            </View>
+          </BigButton>
+        )}
+        {hasReward(profile, "collections") && (
+          <BigButton
+            onPress={() => router.push("/my-world")}
+            label={t("myWorld.title")}
+            size={64}
+            testID="to-my-world"
+          >
+            <StarCount stars={profile.rewards.stars} size={34} />
+          </BigButton>
+        )}
+        {/* A box that was left unopened waits here. */}
+        {profile.rewards.boxes > 0 && !waiting && (
+          <BigButton
+            onPress={() => router.push("/gift")}
+            label={t("box.pick")}
+            size={64}
+            testID="to-gift"
+          >
+            <PaperArt facets={boxFacets(0)} size={44} />
+          </BigButton>
+        )}
+        {due.length >= SMOOTH_WHEN_DUE && !waiting && !profile.rewards.boxes && (
           <BigButton
             onPress={() => play(SMOOTH_FOLD.id)}
             label={t("world.smooth")}
@@ -88,20 +127,19 @@ export default function World() {
             color={colors.leaf}
             testID="smooth-the-fold"
           >
-            <View style={styles.smooth}>
-              {due.slice(0, 3).map((id) => (
-                <ConceptArt key={id} conceptId={id} size={34} />
-              ))}
-            </View>
+            <ConceptArt conceptId={due[0]!} size={42} />
           </BigButton>
         )}
         <View
           style={styles.stickers}
           accessibilityLabel={learning.stickers.map(meaningOf).join(", ")}
         >
-          {learning.stickers.slice(-4).map((s, i) => (
-            <ConceptArt key={`${s}${i}`} conceptId={s} size={32} />
-          ))}
+          {learning.stickers
+            .slice(-4)
+            .reverse()
+            .map((s, i) => (
+              <ConceptArt key={`${s}${i}`} conceptId={s} size={32} />
+            ))}
         </View>
       </View>
       <ScrollView ref={scroll} scrollEnabled={!waiting} testID="map">
@@ -152,7 +190,7 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.md,
+    gap: space.sm + 2,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderBottomWidth: 2,
@@ -167,6 +205,16 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     backgroundColor: colors.paper,
   },
-  smooth: { flexDirection: "row", gap: space.xs },
-  stickers: { flexDirection: "row", gap: space.xs, flex: 1, justifyContent: "flex-end" },
+  dots: { flexDirection: "row", gap: 4, marginTop: 3 },
+  dot: { width: 9, height: 9, borderWidth: 1.5, borderColor: colors.ink },
+  done: { backgroundColor: colors.gold },
+  // Only as many as there's room for.
+  stickers: {
+    flexDirection: "row-reverse",
+    flexWrap: "wrap",
+    gap: space.xs,
+    flex: 1,
+    height: 34,
+    overflow: "hidden",
+  },
 });

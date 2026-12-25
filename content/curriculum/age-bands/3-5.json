@@ -19,5 +19,5 @@
   "sessionExercises": [5, 6],
   "livesEnabled": false,
   "timersEnabled": false,
-  "rewards": ["stickers", "world"]
+  "rewards": ["stickers", "world", "streak", "collections", "quests"]
 }

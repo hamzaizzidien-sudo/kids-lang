@@ -42,7 +42,7 @@ export default function RootLayout() {
               animation: "fade",
             }}
           />
-        </UnfoldSoundContext.Provider>{" "}
+        </UnfoldSoundContext.Provider>
       </CharacterAudioContext.Provider>
     </GestureHandlerRootView>
   );

@@ -26,7 +26,9 @@ export type Effect =
   | "crease"
   | "bounce"
   | "flap"
-  | "splash";
+  | "splash"
+  | "star"
+  | "link";
 
 // For lines with no recording: each character gets its own device-voice pitch.
 const PITCH: Record<string, number> = {

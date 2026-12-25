@@ -10,6 +10,8 @@ export interface GameProps {
   captions: boolean;
   /** Still new to the game: explain it, and show the first tap. */
   learning: boolean;
+  /** The last round is over. */
+  onFinish: () => void;
   onLeave: () => void;
 }
 
@@ -21,7 +23,7 @@ const HELP_MS = 7000;
  * who waits gets help, and a friend cheers at the end. There is no time limit.
  */
 export function useWordGame(
-  { start, learning }: GameProps,
+  { start, learning, onFinish }: GameProps,
   /** Sounds the game plays. */
   effects: readonly Effect[],
   /** Runs before each word. */
@@ -129,6 +131,7 @@ export function useWordGame(
     commit: setGame,
     /** The last round is over. */
     celebrate: () => {
+      onFinish();
       audio.effect("hooray");
       void friend.current?.celebrate();
       later(1600, () => void friend.current?.talk(lineRef(top, cheer)));

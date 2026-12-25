@@ -1,7 +1,8 @@
 import type { CharacterId, Concept, LanguagePack } from "@kids-lang/content-schema";
 import { enGB } from "./strings";
 
-const { games, lesson, profiles, language, reward, world, units } = enGB;
+const { box, chain, games, language, lesson, missions, myWorld, profiles } = enGB;
+const { reward, stars, units, world } = enGB;
 const speaking = [lesson.sayIt, lesson.sayItTurn, ...lesson.correct];
 
 /** The first half of meeting a word: says which language comes next. */
@@ -33,16 +34,38 @@ export const linesFor = (
     lesson.paperPairs,
     lesson.dragMatch,
     ...[games.bounce, games.peekaboo, games.boats].flatMap((g) => [g.intro, g.again]),
+    missions.find,
     ...speaking,
   ],
-  cheerleader: [...speaking, reward.sticker, reward.hooray],
-  silly: [lesson.oops],
+  cheerleader: [
+    ...speaking,
+    reward.sticker,
+    reward.hooray,
+    chain.link,
+    chain.held,
+    chain.clip,
+    chain.special,
+    chain.fresh,
+    stars.earned,
+    missions.done,
+    missions.chain,
+    box.pick,
+    box.item,
+    box.stars,
+    box.clip,
+  ],
+  silly: [lesson.oops, missions.games],
   // Mina steps in for Kiko when a frog is one of the pictures.
-  calm: [lesson.oops],
+  calm: [lesson.oops, missions.say, stars.rest],
   explorer: [
     reward.sticker,
     reward.hooray,
     world.crease,
+    missions.lessons,
+    myWorld.intro,
+    myWorld.want,
+    myWorld.soon,
+    myWorld.yours,
     ...Object.values(units).map((unit) => world.intro.replace("{{unit}}", unit)),
   ],
 });
