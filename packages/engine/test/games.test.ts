@@ -4,6 +4,7 @@ import { soundsAlike } from "@kids-lang/content-schema";
 import { loadContent } from "@kids-lang/content-schema/node";
 import { describe, expect, it } from "vitest";
 import {
+  GAME_KINDS,
   createGame,
   createSession,
   gameFor,
@@ -139,12 +140,51 @@ describe("Paper boats", () => {
   });
 });
 
+describe("every game", () => {
+  it.each(GAME_KINDS)("%s asks for a picture that's there, with 2 words or more", (kind) => {
+    for (let seed = 0; seed < 30; seed++) {
+      for (const words of [animals, animals.slice(0, 3), animals.slice(0, 2)]) {
+        const game = make({}, words, seed, kind);
+        expect(game.rounds.length).toBeGreaterThanOrEqual(6);
+        game.rounds.forEach((r, i) => {
+          expect(r.choices).toContain(r.answer);
+          expect(new Set(r.choices).size).toBe(r.choices.length);
+          expect(r.choices.length).toBeLessThanOrEqual(3);
+          if (i) expect(r.answer).not.toBe(game.rounds[i - 1]!.answer);
+        });
+      }
+    }
+  });
+});
+
+describe("Paper planes", () => {
+  it("changes only the wish that came true", () => {
+    const { rounds } = make({}, animals, 5, "planes");
+    rounds.slice(1).forEach((r, i) => {
+      const before = rounds[i]!;
+      r.choices.forEach((id, n) => {
+        if (before.choices[n] === before.answer) expect(id).not.toBe(before.answer);
+        else expect(id).toBe(before.choices[n]);
+      });
+    });
+  });
+});
+
 describe("which game", () => {
   const topic = [...Array(7).fill("new"), "bigFold"] as Array<Lesson["kind"]>;
-  it.each([true, false])("changes every lesson, with things to hide: %s", (canHide) => {
-    const games = topic.map((kind, place) => gameFor({ kind }, place, canHide));
+  it("is a different one for all 8 lessons of a topic with things to hide", () => {
+    const orders = [1, 2, 3].map((n) => topic.map((kind, i) => gameFor({ kind }, i, true, n)));
+    for (const games of orders) {
+      expect(new Set(games)).toEqual(new Set(GAME_KINDS));
+      expect(games[7]).toBe("bounce");
+    }
+    expect(new Set(orders.map((o) => o.join())).size).toBe(3);
+  });
+
+  it("never hides sayings, or repeats two lessons running", () => {
+    const games = topic.map((kind, place) => gameFor({ kind }, place, false));
     games.forEach((g, i) => i && expect(g).not.toBe(games[i - 1]));
-    expect(games[7]).toBe("bounce");
-    expect(games.includes("peekaboo")).toBe(canHide);
+    expect(games).not.toContain("peekaboo");
+    expect(new Set(games).size).toBe(7);
   });
 });

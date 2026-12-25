@@ -3,7 +3,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { getPack, getProfile } from "../src/content";
 import { Boats } from "../src/games/Boats";
 import { Bounce } from "../src/games/Bounce";
+import { Dragon } from "../src/games/Dragon";
+import { Fly } from "../src/games/Fly";
 import { Peekaboo } from "../src/games/Peekaboo";
+import { Planes } from "../src/games/Planes";
+import { Tower } from "../src/games/Tower";
+import { Treasure } from "../src/games/Treasure";
 import { flyerFor } from "../src/games/art";
 import "../src/lib/i18n";
 import { SCENERY } from "../src/map/scenery";
@@ -18,6 +23,17 @@ const make = (kind: GameKind) =>
     seed: 4,
   })!;
 
+const GAMES = [
+  ["bounce", Bounce, "pad-"],
+  ["peekaboo", Peekaboo, "flap-"],
+  ["boats", Boats, "island-"],
+  ["planes", Planes, "friend-"],
+  ["tower", Tower, "box-"],
+  ["dragon", Dragon, "treat-"],
+  ["treasure", Treasure, "place-"],
+  ["fly", Fly, "gap-"],
+] as const;
+
 describe("end-of-lesson games", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
@@ -28,11 +44,12 @@ describe("end-of-lesson games", () => {
     }
   };
 
-  it.each([
-    ["bounce", Bounce, "pad-"],
-    ["peekaboo", Peekaboo, "flap-"],
-    ["boats", Boats, "island-"],
-  ] as const)(
+  const measure = () =>
+    fireEvent(screen.getByTestId("scene"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 389, height: 460 } },
+    });
+
+  it.each(GAMES)(
     "%s explains itself, forgives a wrong picture, and ends only when the child presses Next",
     async (kind, Game, id) => {
       const game: WordGame = make(kind);
@@ -48,6 +65,7 @@ describe("end-of-lesson games", () => {
           onLeave={onLeave}
         />,
       );
+      await measure();
       const choices = new RegExp(`^${id}`);
       expect(screen.queryByTestId(choices)).toBeNull();
       for (let i = 0; i < 30 && !screen.queryAllByTestId(choices).length; i++) await pass(1000);
@@ -78,11 +96,7 @@ describe("end-of-lesson games", () => {
     },
   );
 
-  it.each([
-    ["bounce", Bounce, "pad-"],
-    ["peekaboo", Peekaboo, "flap-"],
-    ["boats", Boats, "island-"],
-  ] as const)(
+  it.each(GAMES)(
     "%s never gets stuck, however fast and carelessly it's tapped",
     async (kind, Game, id) => {
       await render(
@@ -95,6 +109,7 @@ describe("end-of-lesson games", () => {
           onLeave={() => {}}
         />,
       );
+      await measure();
       let taps = 0;
       for (; taps < 2500 && !screen.queryByTestId("game-next"); taps++) {
         const choices = screen.queryAllByTestId(new RegExp(`^${id}`));

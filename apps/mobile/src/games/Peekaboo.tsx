@@ -58,9 +58,8 @@ export function Peekaboo(props: GameProps) {
     audio.effect("flap");
     setOpen((was) => [...was, id]);
     if (!correct) {
-      // "That's the dog!" The child still learns who was there.
-      await wait(FOLD_MS);
-      await play.sayWord(game.words[id]);
+      // Time to see who it was. Naming them would get mixed up with the word being asked for.
+      await wait(FOLD_MS + 700);
       if (!alive.current) return;
       busy.current = false;
       play.commit(next);
@@ -70,8 +69,7 @@ export function Peekaboo(props: GameProps) {
       audio.effect("right");
       setFound((was) => [...was, id]);
     });
-    later(FOLD_MS + 650, () => void play.sayWord());
-    later(FOLD_MS + 2100, () => {
+    later(FOLD_MS + 1500, () => {
       setOpen([]);
       // Still busy: the next peek decides when the flaps can be tapped again.
       play.commit(next);

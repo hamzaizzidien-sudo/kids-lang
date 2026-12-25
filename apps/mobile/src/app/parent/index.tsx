@@ -77,6 +77,14 @@ export default function ParentSettings() {
             <Text style={styles.hint}>{t("parent.goalHint")}</Text>
           </>
         )}
+        {active?.lang && (
+          <BigButton
+            onPress={() => router.push("/parent/games")}
+            label={t("parent.games")}
+            size={64}
+            testID="try-games"
+          />
+        )}
         <BigButton
           onPress={() => setCaptions(!captions)}
           label={t(captions ? "parent.captionsOn" : "parent.captionsOff")}

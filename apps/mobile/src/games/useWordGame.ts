@@ -82,8 +82,9 @@ export function useWordGame(
     // Once per game.
   }, []);
 
-  const sayWord = async (word = round?.prompt) => {
-    if (word && alive.current) await chatterbox.current?.say(word.audio);
+  /** The word being asked for. Games never say any other, so it's always clear what to find. */
+  const sayWord = async () => {
+    if (round && alive.current) await chatterbox.current?.say(round.prompt.audio);
   };
 
   // Each round: the word, then help if nothing happens for a while.

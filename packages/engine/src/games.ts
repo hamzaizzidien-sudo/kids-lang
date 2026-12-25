@@ -8,7 +8,17 @@ import { wordView } from "./templates";
  * The games that end a lesson. Each round says a word and offers a few pictures. They are played
  * differently, but nobody can lose any of them, and a wrong picture only means another go.
  */
-export type GameKind = "bounce" | "peekaboo" | "boats";
+export const GAME_KINDS = [
+  "bounce",
+  "peekaboo",
+  "boats",
+  "planes",
+  "tower",
+  "dragon",
+  "treasure",
+  "fly",
+] as const;
+export type GameKind = (typeof GAME_KINDS)[number];
 
 export interface GameRound {
   prompt: WordView;
@@ -46,26 +56,29 @@ export interface GameOptions {
 }
 
 /**
- * Which game ends a lesson, from its place in the topic, so that no two lessons running end the
- * same way. A Big Fold always ends with a long Bounce.
+ * Which game ends a lesson, from its place in the topic. A topic has 8 lessons and there are 8
+ * games, so none comes round twice in a topic. A Big Fold always ends with a long Bounce.
  */
 export function gameFor(
   lesson: Pick<Lesson, "kind">,
   place: number,
   /** Whether the topic has things to hide, rather than things to say. */
   canHide: boolean,
+  /** The topic's place in the course, so that each one has its own order. */
+  topic = 0,
 ): GameKind {
   if (lesson.kind === "bigFold") return "bounce";
-  const turns: GameKind[] = canHide ? ["bounce", "peekaboo", "boats"] : ["boats", "bounce"];
-  const kind = turns[Math.max(0, place) % turns.length]!;
-  // The lesson before the Big Fold leaves Bounce for it.
-  return canHide && place === 6 ? "peekaboo" : kind;
+  // Sayings are never hidden, so Bounce opens those topics instead of Peekaboo.
+  if (!canHide) return (["bounce", ...REST] as const)[Math.max(0, place) % 7]!;
+  return (["peekaboo", ...REST] as const)[(Math.max(0, place) + topic * 3) % 7]!;
 }
+const REST = ["boats", "planes", "tower", "dragon", "treasure", "fly"] as const;
 
 /** About a minute of play, and longer after a Big Fold. */
 const ROUNDS = 8;
 const LONG_ROUNDS = 12;
-const FLAP_ROUNDS = 6;
+/** For games where each round takes longer. */
+const SLOW_ROUNDS = 6;
 const SEAS = 2;
 /** Boats to each sea. */
 const BOATS = 4;
@@ -105,8 +118,13 @@ export function createGame(kind: GameKind, options: GameOptions): WordGame | und
   const long = lesson.kind === "bigFold";
   const rounds = {
     bounce: () => bounceRounds(long ? LONG_ROUNDS : ROUNDS, lesson.level === 1 ? 2 : 3),
-    peekaboo: () => bounceRounds(FLAP_ROUNDS, 3),
+    peekaboo: () => bounceRounds(SLOW_ROUNDS, 3),
     boats: () => seas(),
+    planes: () => wishes(),
+    tower: () => bounceRounds(ROUNDS, 3),
+    dragon: () => bounceRounds(ROUNDS, 3),
+    treasure: () => bounceRounds(SLOW_ROUNDS, 3),
+    fly: () => bounceRounds(SLOW_ROUNDS, lesson.level === 1 ? 2 : 3),
   }[kind]();
 
   /** Pictures to go beside the answer: never sound-alikes while there are other words. */
@@ -144,6 +162,26 @@ export function createGame(kind: GameKind, options: GameOptions): WordGame | und
       // One island gets a second boat, so the last can't be found by elimination.
       while (boats.length < BOATS) boats.push(boats[boats.length - choices.length]!);
       made.push(...boats.map((answer) => round(answer, choices)));
+    }
+    return made;
+  }
+
+  /** Friends who each want something. Whoever gets their wish thinks of something new. */
+  function wishes(): GameRound[] {
+    const pool = known.slice(0, 6);
+    let choices = around(pool[0]!, pool, 3);
+    const made: GameRound[] = [];
+    while (made.length < ROUNDS) {
+      const last = made.at(-1)?.answer;
+      const answer = shuffle(choices, rng).find((id) => id !== last)!;
+      made.push(round(answer, choices));
+      const others = choices.filter((id) => id !== answer);
+      const fresh = around(
+        answer,
+        pool.filter((id) => !choices.includes(id)),
+        2,
+      ).find((id) => id !== answer && !others.includes(id));
+      if (fresh) choices = choices.map((id) => (id === answer ? fresh : id));
     }
     return made;
   }

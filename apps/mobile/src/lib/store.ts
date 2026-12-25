@@ -14,6 +14,7 @@ import {
   rewardGame,
   rewardLesson,
   type ChainGoal,
+  type GameKind,
   type Gift,
   type LessonDone,
   type Progress,
@@ -40,6 +41,8 @@ export interface ChildProfile {
   /** Shared by all of a child's languages. */
   rewards: Rewards;
   world: PaperWorld;
+  /** Times each game has been finished, so it's only explained while it's new. */
+  played: Partial<Record<GameKind, number>>;
 }
 
 /** What the child has put in their own paper world. */
@@ -70,7 +73,7 @@ export interface LessonResult extends Pick<LessonDone, "bigFold" | "firstTimeAt"
 }
 
 const NO_LEARNING: Learning = { progress: {}, completedLessons: [], stickers: [] };
-const NEW_START = { learning: {}, rewards: NEW_REWARDS, world: { places: {} } };
+const NEW_START = { learning: {}, rewards: NEW_REWARDS, world: { places: {} }, played: {} };
 
 interface AppState {
   profiles: ChildProfile[];
@@ -87,7 +90,7 @@ interface AppState {
   setLanguage(lang: string): void;
   finishLesson(result: LessonResult): void;
   /** The game was played to its end. */
-  finishGame(rounds: number): void;
+  finishGame(kind: GameKind, rounds: number): void;
   openBox(gift: Gift): void;
   buy(item: string): void;
   setGoal(goal: ChainGoal): void;
@@ -152,9 +155,10 @@ export const useApp = create<AppState>()(
           return { ...p, learning, rewards: addBadges(rewards, badges) };
         });
       },
-      finishGame(rounds) {
+      finishGame(kind, rounds) {
         updateActive(set, get, (p) => ({
           ...p,
+          played: { ...p.played, [kind]: (p.played[kind] ?? 0) + 1 },
           rewards: rewardGame(p.rewards, { profile: getProfile(p.ageBand), rounds }),
         }));
       },
@@ -178,7 +182,7 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "kids-lang",
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => storage),
       // Version 1 was the first prototype: its lessons and scores no longer exist, so keep the
       // players and start their learning afresh. Version 2 had no rewards,
@@ -197,6 +201,7 @@ export const useApp = create<AppState>()(
           return {
             ...p,
             world: version < 3 ? NEW_START.world : p.world,
+            played: version < 5 ? {} : p.played,
             learning,
             rewards: { ...rewards, badges: badgesFor(learning, rewards) },
           };
