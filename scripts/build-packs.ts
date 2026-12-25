@@ -25,11 +25,17 @@ const { bundle } = loadContent(contentRoot);
 const audioRefs = new Set<string>();
 for (const pack of bundle.packs) {
   if (!bundle.manifest.shippedPacks.includes(pack.lang)) continue;
+  if (pack.nameAudio) audioRefs.add(pack.nameAudio);
   for (const lexeme of Object.values(pack.lexemes)) {
     for (const ref of Object.values(lexeme.audio)) if (ref) audioRefs.add(ref);
   }
 }
 for (const c of bundle.concepts) if (c.sfx) audioRefs.add(c.sfx);
+
+// The characters' own lines, and sound effects.
+for (const dir of ["audio/en-GB", "audio/sfx"]) {
+  for (const f of readdirSync(join(contentRoot, dir))) audioRefs.add(`${dir}/${f}`);
+}
 
 /** All art is folded paper: flat polygons, drawn in order. The app draws them itself. */
 const facets = (ref: string) => {

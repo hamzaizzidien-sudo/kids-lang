@@ -10,7 +10,7 @@ import { BigButton, PaperCard, colors, fonts, space } from "@kids-lang/ui";
 import { Redirect } from "expo-router";
 import { useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ttsRef } from "../../lib/audio";
+import { lineRef } from "../../lib/audio";
 import { Screen } from "../../lib/Screen";
 
 // Matches design/characters/preview.html: the cast unfolding with a stagger, then every kind × mood.
@@ -47,7 +47,7 @@ export default function CastGallery() {
           <BigButton onPress={() => all((c) => c.celebrate())} label="Celebrate" size={64} />
           <BigButton onPress={() => all((c) => c.oops())} label="Oops" size={64} />
           <BigButton
-            onPress={() => all((c) => c.talk(ttsRef("Hello! I'm folded paper.")))}
+            onPress={() => all((c) => c.talk(lineRef("Hello! I'm folded paper.")))}
             label="Talk"
             size={64}
           />

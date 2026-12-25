@@ -54,7 +54,10 @@ kids-lang/
     concepts/                  one JSON per concept + art refs
     curriculum/                units, lessons, exercises (by age band)
     packs/{es,fr,ar,tr}/       lexemes per language
-    audio/{es,fr,ar,tr}/       audio files (placeholder TTS allowed in dev)
+    voices.json                who sounds like what: ElevenLabs voice per character and language
+    audio/{es,fr,ar,tr}/       the chatterbox's words
+    audio/en-GB/               the characters' lines
+    audio/sfx/                 paper sounds, chimes and animal noises
     art/                       concept art (placeholders in dev)
   scripts/                     validate-content, build-packs
 ```
@@ -166,6 +169,15 @@ All five characters are animals, so an otter must never appear to call itself a 
 - **Characters speak the child's language** (instructions and praise). **The chatterbox**, a folded-paper fortune teller (`Chatterbox`), says every word in the new language. It is not an animal and not a sixth character.
 - `castFor` swaps a character out when their own animal is on the screen as a word (Zuzu for "rabbit", Kiko for "frog").
 - Only a character's own animal may ever be recorded in their voice.
+
+### Recordings
+
+Voices and effects are AI-generated with ElevenLabs and bundled in the app. Nothing is generated while a child plays, and only our own scripts are ever sent.
+- `content/voices.json` holds the cast. `apps/mobile/src/lib/lines.ts` lists every line each character says.
+- After adding words or lines: `pnpm make-voices` (records only what's missing), then `pnpm build-packs`. `pnpm make-voices es/animal.cat` records one again.
+- One voice at a time: a new clip cuts off the last. Effects play underneath and are quieter. A line with no recording falls back to the device's voice.
+- An animal's own sound (`sfx`) plays only when the child first meets it, so it never gives an answer away.
+- Every word stays `draft` until a native speaker has listened to it.
 
 ### Moods
 

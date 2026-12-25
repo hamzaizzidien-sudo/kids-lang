@@ -2,12 +2,13 @@
   "lang": "tr",
   "variety": "tr-TR",
   "name": "Türkçe",
+  "nameAudio": "audio/tr/chatterbox_name.mp3",
   "direction": "ltr",
   "lexemes": {
     "greeting.hello": {
       "text": "merhaba",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.hello.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.hello.mp3"
       },
       "review": {
         "status": "draft"
@@ -16,7 +17,7 @@
     "greeting.yes": {
       "text": "evet",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.yes.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.yes.mp3"
       },
       "review": {
         "status": "draft"
@@ -25,7 +26,7 @@
     "greeting.goodbye": {
       "text": "hoşça kal",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.goodbye.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.goodbye.mp3"
       },
       "review": {
         "status": "draft"
@@ -34,7 +35,7 @@
     "greeting.thank-you": {
       "text": "teşekkürler",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.thank-you.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.thank-you.mp3"
       },
       "review": {
         "status": "draft"
@@ -43,7 +44,7 @@
     "greeting.no": {
       "text": "hayır",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.no.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.no.mp3"
       },
       "review": {
         "status": "draft"
@@ -52,7 +53,7 @@
     "greeting.please": {
       "text": "lütfen",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.please.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.please.mp3"
       },
       "review": {
         "status": "draft"
@@ -61,7 +62,7 @@
     "greeting.me": {
       "text": "ben",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.me.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.me.mp3"
       },
       "review": {
         "status": "draft"
@@ -70,7 +71,7 @@
     "greeting.sorry": {
       "text": "özür dilerim",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.sorry.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.sorry.mp3"
       },
       "review": {
         "status": "draft"
@@ -79,7 +80,7 @@
     "greeting.friend": {
       "text": "arkadaş",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.friend.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.friend.mp3"
       },
       "review": {
         "status": "draft"
@@ -88,7 +89,7 @@
     "greeting.good-night": {
       "text": "iyi geceler",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_greeting.good-night.wav"
+        "chatterbox": "audio/tr/chatterbox_greeting.good-night.mp3"
       },
       "review": {
         "status": "draft"
@@ -97,7 +98,7 @@
     "family.mum": {
       "text": "anne",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.mum.wav"
+        "chatterbox": "audio/tr/chatterbox_family.mum.mp3"
       },
       "review": {
         "status": "draft"
@@ -106,7 +107,7 @@
     "family.baby": {
       "text": "bebek",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.baby.wav"
+        "chatterbox": "audio/tr/chatterbox_family.baby.mp3"
       },
       "review": {
         "status": "draft"
@@ -115,7 +116,7 @@
     "family.dad": {
       "text": "baba",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.dad.wav"
+        "chatterbox": "audio/tr/chatterbox_family.dad.mp3"
       },
       "review": {
         "status": "draft"
@@ -124,7 +125,7 @@
     "family.house": {
       "text": "ev",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.house.wav"
+        "chatterbox": "audio/tr/chatterbox_family.house.mp3"
       },
       "review": {
         "status": "draft"
@@ -133,7 +134,7 @@
     "family.sister": {
       "text": "kız kardeş",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.sister.wav"
+        "chatterbox": "audio/tr/chatterbox_family.sister.mp3"
       },
       "review": {
         "status": "draft"
@@ -142,7 +143,7 @@
     "family.grandpa": {
       "text": "dede",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.grandpa.wav"
+        "chatterbox": "audio/tr/chatterbox_family.grandpa.mp3"
       },
       "review": {
         "status": "draft"
@@ -151,7 +152,7 @@
     "family.brother": {
       "text": "erkek kardeş",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.brother.wav"
+        "chatterbox": "audio/tr/chatterbox_family.brother.mp3"
       },
       "review": {
         "status": "draft"
@@ -160,7 +161,7 @@
     "family.grandma": {
       "text": "büyükanne",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.grandma.wav"
+        "chatterbox": "audio/tr/chatterbox_family.grandma.mp3"
       },
       "review": {
         "status": "draft"
@@ -169,7 +170,7 @@
     "family.family": {
       "text": "aile",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.family.wav"
+        "chatterbox": "audio/tr/chatterbox_family.family.mp3"
       },
       "review": {
         "status": "draft"
@@ -178,7 +179,7 @@
     "family.cuddle": {
       "text": "sarılma",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_family.cuddle.wav"
+        "chatterbox": "audio/tr/chatterbox_family.cuddle.mp3"
       },
       "review": {
         "status": "draft"
@@ -187,7 +188,7 @@
     "animal.cat": {
       "text": "kedi",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.cat.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.cat.mp3"
       },
       "review": {
         "status": "draft"
@@ -196,7 +197,7 @@
     "animal.dog": {
       "text": "köpek",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.dog.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.dog.mp3"
       },
       "review": {
         "status": "draft"
@@ -205,7 +206,7 @@
     "animal.fish": {
       "text": "balık",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.fish.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.fish.mp3"
       },
       "review": {
         "status": "draft"
@@ -214,7 +215,7 @@
     "animal.bird": {
       "text": "kuş",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.bird.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.bird.mp3"
       },
       "review": {
         "status": "draft"
@@ -223,7 +224,7 @@
     "animal.rabbit": {
       "text": "tavşan",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.rabbit.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.rabbit.mp3"
       },
       "review": {
         "status": "draft"
@@ -232,7 +233,7 @@
     "animal.cow": {
       "text": "inek",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.cow.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.cow.mp3"
       },
       "review": {
         "status": "draft"
@@ -241,7 +242,7 @@
     "animal.duck": {
       "text": "ördek",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.duck.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.duck.mp3"
       },
       "review": {
         "status": "draft"
@@ -250,7 +251,7 @@
     "animal.horse": {
       "text": "at",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.horse.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.horse.mp3"
       },
       "review": {
         "status": "draft"
@@ -259,7 +260,7 @@
     "animal.sheep": {
       "text": "koyun",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.sheep.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.sheep.mp3"
       },
       "review": {
         "status": "draft"
@@ -268,7 +269,7 @@
     "animal.frog": {
       "text": "kurbağa",
       "audio": {
-        "chatterbox": "audio/tr/placeholder_chatterbox_animal.frog.wav"
+        "chatterbox": "audio/tr/chatterbox_animal.frog.mp3"
       },
       "review": {
         "status": "draft"

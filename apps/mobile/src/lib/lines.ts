@@ -1,0 +1,47 @@
+import type { CharacterId } from "@kids-lang/content-schema";
+import { enGB } from "./strings";
+
+const { lesson, profiles, language, reward, world, units } = enGB;
+const speaking = [lesson.sayIt, lesson.sayItTurn, ...lesson.correct];
+
+/**
+ * Every line each character can say. `pnpm make-voices` records them, and a test checks that none
+ * is missing. A line that isn't here still works: the device's own voice says it.
+ */
+export const LINES: Record<CharacterId, string[]> = {
+  guide: [
+    profiles.title,
+    language.title,
+    lesson.meet,
+    lesson.meetSaying,
+    lesson.findSaying,
+    lesson.listenTap,
+    lesson.shadowMatch,
+    lesson.hideAndSeek,
+    lesson.whoSaidIt,
+    lesson.whatsMissingLook,
+    lesson.whatsMissing,
+    lesson.paperPairs,
+    lesson.dragMatch,
+    ...speaking,
+  ],
+  cheerleader: [...speaking, reward.sticker],
+  silly: [lesson.oops],
+  // Mina steps in for Kiko when a frog is one of the pictures.
+  calm: [lesson.oops, reward.goodbye],
+  explorer: [
+    reward.sticker,
+    world.crease,
+    ...Object.values(units).map((unit) => world.intro.replace("{{unit}}", unit)),
+  ],
+};
+
+/** Where a character's recording of a line lives. */
+export function lineFile(text: string, character: string): string {
+  const slug = text
+    .toLocaleLowerCase("en-GB")
+    .replace(/['\u2019]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `audio/en-GB/${character}_${slug}.mp3`;
+}

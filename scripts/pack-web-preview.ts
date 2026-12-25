@@ -1,8 +1,9 @@
-// Packs the web build into one self-contained HTML page, for a playable preview link.
+// Packs the web build into one HTML page, for a playable preview link. The recordings go beside it,
+// in clips.json.
 // Usage: (cd apps/mobile && npx expo export --platform web --output-dir <dir>)
 //        pnpm web-preview <dir> <out.html>
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 const [web, out] = process.argv.slice(2);
 if (!web || !out) throw new Error("Usage: pnpm web-preview <exported web dir> <out.html>");
@@ -22,6 +23,16 @@ const fonts = ["Baloo2_700Bold", "Baloo2_500Medium", "BalooBhaijaan2_700Bold"].m
   return `@font-face{font-family:"${family}";src:url(data:font/ttf;base64,${data}) format("truetype");font-display:block}`;
 });
 
+// Audio file name → base64, one per line.
+const clips = files
+  .filter((f) => f.endsWith(".mp3"))
+  .map((f) => [basename(f), readFileSync(join(web, "assets", f)).toString("base64")]);
+if (!clips.length) throw new Error("No recordings in the web build");
+writeFileSync(
+  join(dirname(out), "clips.json"),
+  `{\n${clips.map(([name, data]) => `"${name}":"${data}"`).join(",\n")}\n}\n`,
+);
+
 const page = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -39,8 +50,32 @@ body{overflow:hidden}
 </head>
 <body>
 <div id="root"></div>
-<script>try{history.replaceState(null,"","/")}catch{}</script>
-<script>${js}</script>
+<script>window.startApp = () => {
+${js}
+};</script>
+<script>
+// The app asks for its recordings by web address. Here they come out of clips.json instead.
+const clips = fetch("clips.json").then((r) => r.json());
+const Player = window.Audio;
+const urls = {};
+window.Audio = function (src) {
+  return new Player(urls[String(src).split(/[?#]/)[0].split("/").pop()] ?? src);
+};
+clips
+  .then((all) => {
+    for (const [name, data] of Object.entries(all)) {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      urls[name] = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+    }
+  })
+  .catch((e) => console.warn("No recordings", e))
+  .finally(() => {
+    try {
+      history.replaceState(null, "", "/");
+    } catch {}
+    window.startApp();
+  });
+</script>
 </body>
 </html>
 `;

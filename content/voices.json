@@ -1,0 +1,104 @@
+{
+  "model": "eleven_v4",
+  "characters": {
+    "guide": {
+      "name": "Jofra",
+      "voice": "L6s7ahP9mHOb2S1Qynng",
+      "style": "warm, friendly"
+    },
+    "cheerleader": {
+      "name": "Beth",
+      "voice": "zH7TN9vEZAsEway9xWev",
+      "style": "excited"
+    },
+    "silly": {
+      "name": "Álfwyn",
+      "voice": "o7bn7T3k6h58H9hn9j3y",
+      "style": "giggles"
+    },
+    "calm": {
+      "name": "Beth (calm)",
+      "voice": "8N2ng9i2uiUWqstgmWlH",
+      "style": "gently"
+    },
+    "explorer": {
+      "name": "Amara",
+      "voice": "wwhH7LnHwekglU0w37aP",
+      "style": "curious, excited"
+    }
+  },
+  "chatterbox": {
+    "es": {
+      "name": "Carola",
+      "voice": "MRt19tD6rMokUrV2rr6Z"
+    },
+    "fr": {
+      "name": "Clémence",
+      "voice": "i21CEl4V2LyRfaESBSjO"
+    },
+    "ar": {
+      "name": "Lushe",
+      "voice": "uuOZnHuMhFqb1pTfe3gY"
+    },
+    "tr": {
+      "name": "Ece",
+      "voice": "xpL1ZDXV5e2JlFDz6T6P"
+    }
+  },
+  "effects": {
+    "unfold": {
+      "prompt": "Crisp origami paper quickly unfolding, soft light rustle, close up, dry, no music",
+      "seconds": 0.8
+    },
+    "right": {
+      "prompt": "Short gentle happy two-note wooden marimba chime, children's game correct answer, soft",
+      "seconds": 1
+    },
+    "oops": {
+      "prompt": "Short soft silly rubber boing, playful cartoon, gentle, children's game",
+      "seconds": 0.7
+    },
+    "sticker": {
+      "prompt": "Short magical sparkle with a soft glockenspiel rise, children's game reward",
+      "seconds": 1.6
+    },
+    "crease": {
+      "prompt": "Finger pressing a sharp crease into a sheet of paper, one smooth slide, close up, dry",
+      "seconds": 0.9
+    }
+  },
+  "sounds": {
+    "animal.bird": {
+      "prompt": "A single small songbird chirping a cheerful short tweet, clean recording, close up, no background, no music",
+      "seconds": 1.2
+    },
+    "animal.cat": {
+      "prompt": "A single cute friendly cat meow, clean recording, close up, no background, no music",
+      "seconds": 1.2
+    },
+    "animal.cow": {
+      "prompt": "A single friendly cow moo, clean recording, close up, no background, no music",
+      "seconds": 1.2
+    },
+    "animal.dog": {
+      "prompt": "A small friendly dog, two happy barks, clean recording, close up, no background, no music",
+      "seconds": 1.2
+    },
+    "animal.duck": {
+      "prompt": "A duck quacking twice, friendly, clean recording, close up, no background, no music",
+      "seconds": 1.2
+    },
+    "animal.frog": {
+      "prompt": "A single small frog croak, ribbit, clean recording, close up, no background, no music",
+      "seconds": 1.2
+    },
+    "animal.horse": {
+      "prompt": "A single friendly horse neigh, short, clean recording, close up, no background, no music",
+      "seconds": 1.2
+    },
+    "animal.sheep": {
+      "prompt": "A single friendly sheep baa, clean recording, close up, no background, no music",
+      "seconds": 1.2
+    }
+  }
+}

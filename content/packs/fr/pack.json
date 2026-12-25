@@ -2,12 +2,13 @@
   "lang": "fr",
   "variety": "fr-FR",
   "name": "Français",
+  "nameAudio": "audio/fr/chatterbox_name.mp3",
   "direction": "ltr",
   "lexemes": {
     "greeting.hello": {
       "text": "bonjour",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.hello.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.hello.mp3"
       },
       "review": {
         "status": "draft"
@@ -16,7 +17,7 @@
     "greeting.yes": {
       "text": "oui",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.yes.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.yes.mp3"
       },
       "review": {
         "status": "draft"
@@ -25,7 +26,7 @@
     "greeting.goodbye": {
       "text": "au revoir",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.goodbye.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.goodbye.mp3"
       },
       "review": {
         "status": "draft"
@@ -34,7 +35,7 @@
     "greeting.thank-you": {
       "text": "merci",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.thank-you.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.thank-you.mp3"
       },
       "review": {
         "status": "draft"
@@ -43,7 +44,7 @@
     "greeting.no": {
       "text": "non",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.no.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.no.mp3"
       },
       "review": {
         "status": "draft"
@@ -52,7 +53,7 @@
     "greeting.please": {
       "text": "s'il te plaît",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.please.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.please.mp3"
       },
       "review": {
         "status": "draft"
@@ -61,7 +62,7 @@
     "greeting.me": {
       "text": "moi",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.me.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.me.mp3"
       },
       "review": {
         "status": "draft"
@@ -70,7 +71,7 @@
     "greeting.sorry": {
       "text": "pardon",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.sorry.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.sorry.mp3"
       },
       "review": {
         "status": "draft"
@@ -81,7 +82,7 @@
       "article": "l'",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.friend.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.friend.mp3"
       },
       "review": {
         "status": "draft"
@@ -90,7 +91,7 @@
     "greeting.good-night": {
       "text": "bonne nuit",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_greeting.good-night.wav"
+        "chatterbox": "audio/fr/chatterbox_greeting.good-night.mp3"
       },
       "review": {
         "status": "draft"
@@ -100,7 +101,7 @@
       "text": "maman",
       "gender": "f",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.mum.wav"
+        "chatterbox": "audio/fr/chatterbox_family.mum.mp3"
       },
       "review": {
         "status": "draft"
@@ -111,7 +112,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.baby.wav"
+        "chatterbox": "audio/fr/chatterbox_family.baby.mp3"
       },
       "review": {
         "status": "draft"
@@ -121,7 +122,7 @@
       "text": "papa",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.dad.wav"
+        "chatterbox": "audio/fr/chatterbox_family.dad.mp3"
       },
       "review": {
         "status": "draft"
@@ -132,7 +133,7 @@
       "article": "la",
       "gender": "f",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.house.wav"
+        "chatterbox": "audio/fr/chatterbox_family.house.mp3"
       },
       "review": {
         "status": "draft"
@@ -143,7 +144,7 @@
       "article": "la",
       "gender": "f",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.sister.wav"
+        "chatterbox": "audio/fr/chatterbox_family.sister.mp3"
       },
       "review": {
         "status": "draft"
@@ -154,7 +155,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.grandpa.wav"
+        "chatterbox": "audio/fr/chatterbox_family.grandpa.mp3"
       },
       "review": {
         "status": "draft"
@@ -165,7 +166,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.brother.wav"
+        "chatterbox": "audio/fr/chatterbox_family.brother.mp3"
       },
       "review": {
         "status": "draft"
@@ -176,7 +177,7 @@
       "article": "la",
       "gender": "f",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.grandma.wav"
+        "chatterbox": "audio/fr/chatterbox_family.grandma.mp3"
       },
       "review": {
         "status": "draft"
@@ -187,7 +188,7 @@
       "article": "la",
       "gender": "f",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.family.wav"
+        "chatterbox": "audio/fr/chatterbox_family.family.mp3"
       },
       "review": {
         "status": "draft"
@@ -198,7 +199,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_family.cuddle.wav"
+        "chatterbox": "audio/fr/chatterbox_family.cuddle.mp3"
       },
       "review": {
         "status": "draft"
@@ -209,7 +210,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.cat.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.cat.mp3"
       },
       "review": {
         "status": "draft"
@@ -220,7 +221,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.dog.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.dog.mp3"
       },
       "review": {
         "status": "draft"
@@ -231,7 +232,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.fish.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.fish.mp3"
       },
       "review": {
         "status": "draft"
@@ -242,7 +243,7 @@
       "article": "l'",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.bird.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.bird.mp3"
       },
       "review": {
         "status": "draft"
@@ -253,7 +254,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.rabbit.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.rabbit.mp3"
       },
       "review": {
         "status": "draft"
@@ -264,7 +265,7 @@
       "article": "la",
       "gender": "f",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.cow.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.cow.mp3"
       },
       "review": {
         "status": "draft"
@@ -275,7 +276,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.duck.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.duck.mp3"
       },
       "review": {
         "status": "draft"
@@ -286,7 +287,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.horse.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.horse.mp3"
       },
       "review": {
         "status": "draft"
@@ -297,7 +298,7 @@
       "article": "le",
       "gender": "m",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.sheep.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.sheep.mp3"
       },
       "review": {
         "status": "draft"
@@ -308,7 +309,7 @@
       "article": "la",
       "gender": "f",
       "audio": {
-        "chatterbox": "audio/fr/placeholder_chatterbox_animal.frog.wav"
+        "chatterbox": "audio/fr/chatterbox_animal.frog.mp3"
       },
       "review": {
         "status": "draft"

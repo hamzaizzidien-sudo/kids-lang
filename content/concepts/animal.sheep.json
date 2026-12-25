@@ -4,6 +4,6 @@
     "en-GB": "sheep"
   },
   "art": "art/placeholder_animal.sheep.svg",
-  "sfx": "audio/sfx/placeholder_animal.sheep.wav",
+  "sfx": "audio/sfx/animal.sheep.mp3",
   "tags": ["animal"]
 }

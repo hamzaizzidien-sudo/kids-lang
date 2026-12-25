@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path, Polygon } from "react-native-svg";
+import { audio } from "../lib/audio";
 import { along, type Point } from "./geometry";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -49,6 +50,7 @@ export function CreaseGesture({
     if (finished.current) return;
     finished.current = true;
     clearTimeout(timer.current);
+    audio.effect("crease");
     made.value = withTiming(1, { duration: FINISH_MS });
     timer.current = setTimeout(onCreased, FINISH_MS);
   };

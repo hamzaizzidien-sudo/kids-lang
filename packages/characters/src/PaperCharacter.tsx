@@ -50,6 +50,9 @@ export const CharacterAudioContext = createContext<PlayAudio>(
   () => new Promise((resolve) => setTimeout(resolve, 600)),
 );
 
+/** Plays the rustle of paper as a character unfolds. Silent unless the app provides one. */
+export const UnfoldSoundContext = createContext<() => void>(() => undefined);
+
 export interface PaperCharacterProps {
   character: CharacterId;
   mood?: Mood;
@@ -89,6 +92,7 @@ export function PaperCharacter({
     return { open, closedFor };
   }, [layers]);
   const playAudio = useContext(CharacterAudioContext);
+  const rustle = useContext(UnfoldSoundContext);
   const reduceMotion = useReducedMotion();
 
   const [mood, setMoodState] = useState<{ cur: Mood; prev?: Mood }>({ cur: initialMood });
@@ -130,6 +134,7 @@ export function PaperCharacter({
           return;
         }
         setShading(true);
+        rustle();
         for (const st of STAGES) {
           stages[st].value = 0;
           stages[st].value = withDelay(
@@ -205,7 +210,7 @@ export function PaperCharacter({
     };
     // Shared values and setters are stable; playAudio and reduceMotion are the real inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playAudio, reduceMotion]);
+  }, [playAudio, rustle, reduceMotion]);
 
   useImperativeHandle(ref, () => controller, [controller]);
 

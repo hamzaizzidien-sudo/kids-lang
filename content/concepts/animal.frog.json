@@ -4,6 +4,6 @@
     "en-GB": "frog"
   },
   "art": "art/placeholder_animal.frog.svg",
-  "sfx": "audio/sfx/placeholder_animal.frog.wav",
+  "sfx": "audio/sfx/animal.frog.mp3",
   "tags": ["animal"]
 }

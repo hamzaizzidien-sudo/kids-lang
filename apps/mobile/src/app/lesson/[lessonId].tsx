@@ -38,13 +38,21 @@ import {
   speechLocale,
   wordsBefore,
 } from "../../content";
+import { conceptOf } from "../../content/art";
 import { HideAndSeek, Meet, PaperPairs, WhatsMissing, WhoSaidIt } from "../../lesson/activities";
 import { DragMatch, ListenTap, SayIt } from "../../lesson/exercises";
 import { Word } from "../../lesson/Word";
-import { audio, ttsRef } from "../../lib/audio";
+import { audio, lineRef } from "../../lib/audio";
+import { LINES, lineFile } from "../../lib/lines";
 import { Screen } from "../../lib/Screen";
 import { learningFor, useActiveProfile, useApp } from "../../lib/store";
 
+/** Who helps after a slip, first choice first. */
+const JOKERS = ["silly", "calm"] as const;
+/** Loaded before the lesson starts, so nobody pauses before speaking. */
+const lessonLines = Object.entries(LINES).flatMap(([who, lines]) =>
+  who === "explorer" ? [] : lines.map((line) => lineFile(line, who)),
+);
 const LISTEN_MS = 1800;
 /** What's missing? shows every picture at least this long, even if speech is unavailable. */
 const LOOK_MS = 2000;
@@ -101,14 +109,14 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
 
   const state = session.current;
   const view = state?.view;
-  const speak = useCallback((line: string, who = "guide") => ttsRef(line, "en-GB", who), []);
+  const speak = useCallback((line: string, who = "guide") => lineRef(line, who), []);
 
   // Preload every clip the session needs before it starts (CLAUDE.md §2).
   useEffect(() => {
     alive.current = true;
     audio.registerPack(pack, speechLocale(pack));
     void audio
-      .preload(session.exercises.flatMap(clipsFor))
+      .preload([...session.exercises.flatMap(clipsFor), ...lessonLines])
       .then(() => alive.current && setReady(true));
     return () => {
       alive.current = false;
@@ -178,6 +186,9 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   useEffect(() => {
     setFoldedAway(false);
     if (!ready || !view) return;
+    // A cat meows as its picture unfolds. Only on meeting it: later on, that would give it away.
+    const own = view.template === "meet" ? conceptOf(view.prompt.conceptId).sfx : undefined;
+    if (own) audio.sound(own);
     const timer = setTimeout(() => void prompt(view), 1300);
     return () => clearTimeout(timer);
     // Only when the exercise changes.
@@ -208,16 +219,18 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         // The child moves on when they're ready: nothing slips away while they're looking at it.
         setPraised(line);
         setAfter(result.next);
+        audio.effect("right");
         void narrator.current?.celebrate();
         void narrator.current?.talk(speak(line, state.view.host));
       } else {
         // Gentle retry: Kiko does oops, the right item wiggles, and the prompt repeats.
         setSession(result.next);
         setKikoVisible(true);
+        audio.effect("oops");
         await wait(250);
         await Promise.all([
           kiko.current?.oops(),
-          kiko.current?.talk(speak(t("lesson.oops"), "silly")),
+          kiko.current?.talk(speak(t("lesson.oops"), castFor(JOKERS, wordsIn(state.view)))),
         ]);
         await sayWords(state.view);
         narrator.current?.setMood("listening");
@@ -269,7 +282,11 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
     if (alive.current) await respond({ type: "say" });
   };
 
-  const playWord = (w: WordView) => void chatterbox.current?.say(w.audio);
+  const playWord = (w: WordView) => {
+    // The child asked for this word, so it goes ahead of the instruction.
+    turn.current++;
+    void chatterbox.current?.say(w.audio);
+  };
   const tap = (conceptId: ConceptId) => void respond({ type: "tap", conceptId });
   const drop = (word: ConceptId, picture: ConceptId) =>
     void respond({ type: "drop", word, picture });
@@ -288,7 +305,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         ? t("lesson.whatsMissingLook")
         : t(`lesson.${lineFor(view)}`);
   // Kiko the frog steps aside when a frog is one of the pictures.
-  const joker = castFor(["silly", "calm", "explorer"], wordsIn(view));
+  const joker = castFor(JOKERS, wordsIn(view));
   /** The word being asked for. Activities that show their own words don't repeat it here. */
   const asked =
     view.template === "listenTap" ||
@@ -426,7 +443,7 @@ function finished(state: ExerciseState): ExerciseState {
 }
 
 function clipsFor(v: ExerciseView): string[] {
-  if ("prompt" in v) return [v.prompt.audio];
+  if ("prompt" in v) return [v.prompt.audio, conceptOf(v.prompt.conceptId).sfx ?? []].flat();
   if (v.template === "whoSaidIt") return v.sayings.map((s) => s.word.audio);
   if (v.template === "paperPairs") return v.cards.map((c) => c.word.audio);
   return v.words.map((w) => w.audio);

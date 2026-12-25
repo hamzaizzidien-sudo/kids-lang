@@ -58,7 +58,7 @@ export const Reward = z.enum([
 ]);
 export type Reward = z.infer<typeof Reward>;
 
-/** Content-root-relative path to an asset, e.g. "audio/es/placeholder_guide_animal.cat.wav". */
+/** Content-root-relative path to an asset, e.g. "audio/es/chatterbox_animal.cat.mp3". */
 export const AssetRef = z
   .string()
   .min(1)
@@ -178,6 +178,8 @@ export const LanguagePack = z.strictObject({
   variety: z.string().min(1).optional(),
   /** The language's own name, e.g. "Español", shown on the language picker. */
   name: z.string().min(1).optional(),
+  /** The language saying its own name, for the language picker. */
+  nameAudio: AssetRef.optional(),
   direction: z.enum(["ltr", "rtl"]),
   lexemes: z.record(ConceptId, Lexeme),
   overrides: z.strictObject({ lessons: z.array(Lesson).optional() }).optional(),

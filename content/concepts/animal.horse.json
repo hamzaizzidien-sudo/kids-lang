@@ -4,6 +4,6 @@
     "en-GB": "horse"
   },
   "art": "art/placeholder_animal.horse.svg",
-  "sfx": "audio/sfx/placeholder_animal.horse.wav",
+  "sfx": "audio/sfx/animal.horse.mp3",
   "tags": ["animal"]
 }

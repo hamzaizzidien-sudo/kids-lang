@@ -4,6 +4,6 @@
     "en-GB": "duck"
   },
   "art": "art/placeholder_animal.duck.svg",
-  "sfx": "audio/sfx/placeholder_animal.duck.wav",
+  "sfx": "audio/sfx/animal.duck.mp3",
   "tags": ["animal"]
 }

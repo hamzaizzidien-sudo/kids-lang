@@ -4,6 +4,6 @@
     "en-GB": "dog"
   },
   "art": "art/placeholder_animal.dog.svg",
-  "sfx": "audio/sfx/placeholder_animal.dog.wav",
+  "sfx": "audio/sfx/animal.dog.mp3",
   "tags": ["animal"]
 }
