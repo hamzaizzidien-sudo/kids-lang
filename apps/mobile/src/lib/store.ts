@@ -1,5 +1,24 @@
-import type { AgeBand, CharacterId, ConceptId, ExerciseTemplate } from "@kids-lang/content-schema";
-import type { Progress } from "@kids-lang/engine";
+import type {
+  AgeBand,
+  CharacterId,
+  ConceptId,
+  ExerciseTemplate,
+  Reward,
+} from "@kids-lang/content-schema";
+import {
+  NEW_REWARDS,
+  buy,
+  dayOf,
+  openBox,
+  rewardGame,
+  rewardLesson,
+  type ChainGoal,
+  type Gift,
+  type LessonDone,
+  type Progress,
+  type Rewards,
+} from "@kids-lang/engine";
+import { getProfile } from "../content";
 import { storage } from "./storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -16,6 +35,20 @@ export interface ChildProfile {
   lang?: string;
   /** Per target language, so switching languages doesn't mix up what is known. */
   learning: Record<string, Learning>;
+  /** Shared by all of a child's languages. */
+  rewards: Rewards;
+  world: PaperWorld;
+}
+
+/** What the child has put in their own paper world. */
+export interface PaperWorld {
+  paper?: string;
+  /** Where the middle of each piece is, as a share of the width and height. */
+  places: Readonly<Record<string, Place>>;
+}
+export interface Place {
+  x: number;
+  y: number;
 }
 
 export interface Learning {
@@ -26,7 +59,7 @@ export interface Learning {
   lastOpener?: ExerciseTemplate;
 }
 
-export interface LessonResult {
+export interface LessonResult extends Pick<LessonDone, "bigFold" | "firstTimeAt" | "exercises"> {
   /** Absent for "smooth the fold" revision, which isn't on the path. */
   lessonId?: string;
   progress: Progress;
@@ -35,6 +68,7 @@ export interface LessonResult {
 }
 
 const NO_LEARNING: Learning = { progress: {}, completedLessons: [], stickers: [] };
+const NEW_START = { learning: {}, rewards: NEW_REWARDS, world: { places: {} } };
 
 interface AppState {
   profiles: ChildProfile[];
@@ -50,6 +84,12 @@ interface AppState {
   selectProfile(id: string): void;
   setLanguage(lang: string): void;
   finishLesson(result: LessonResult): void;
+  /** The game was played to its end. */
+  finishGame(rounds: number): void;
+  openBox(gift: Gift): void;
+  buy(item: string): void;
+  setGoal(goal: ChainGoal): void;
+  setWorld(world: PaperWorld): void;
   resetProgress(id: string): void;
 }
 
@@ -70,7 +110,7 @@ export const useApp = create<AppState>()(
         set((s) => ({
           profiles: [
             ...s.profiles,
-            { id, nickname: nickname.trim(), avatar, ageBand: "3-5", learning: {} },
+            { id, nickname: nickname.trim(), avatar, ageBand: "3-5", ...NEW_START },
           ],
         }));
         return id;
@@ -87,12 +127,18 @@ export const useApp = create<AppState>()(
       setLanguage(lang) {
         updateActive(set, get, (p) => ({ ...p, lang }));
       },
-      finishLesson({ lessonId, progress, sticker, opener }) {
+      finishLesson({ lessonId, progress, sticker, opener, ...played }) {
         updateActive(set, get, (p) => {
           if (!p.lang) return p;
           const cur = p.learning[p.lang] ?? NO_LEARNING;
           return {
             ...p,
+            rewards: rewardLesson(p.rewards, {
+              ...played,
+              profile: getProfile(p.ageBand),
+              day: dayOf(Date.now()),
+              child: p.id,
+            }),
             learning: {
               ...p.learning,
               [p.lang]: {
@@ -108,21 +154,44 @@ export const useApp = create<AppState>()(
           };
         });
       },
+      finishGame(rounds) {
+        updateActive(set, get, (p) => ({
+          ...p,
+          rewards: rewardGame(p.rewards, { profile: getProfile(p.ageBand), rounds }),
+        }));
+      },
+      openBox(gift) {
+        updateActive(set, get, (p) => ({ ...p, rewards: openBox(p.rewards, gift) }));
+      },
+      buy(item) {
+        updateActive(set, get, (p) => ({ ...p, rewards: buy(p.rewards, item) }));
+      },
+      setGoal(goal) {
+        updateActive(set, get, (p) => ({ ...p, rewards: { ...p.rewards, goal } }));
+      },
+      setWorld(world) {
+        updateActive(set, get, (p) => ({ ...p, world }));
+      },
       resetProgress(id) {
         set((s) => ({
-          profiles: s.profiles.map((p) => (p.id === id ? { ...p, learning: {} } : p)),
+          profiles: s.profiles.map((p) => (p.id === id ? { ...p, ...NEW_START } : p)),
         }));
       },
     }),
     {
       name: "kids-lang",
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => storage),
       // Version 1 was the first prototype: its lessons and scores no longer exist, so keep the
-      // players and start their learning afresh.
-      migrate: (saved) => {
+      // players and start their learning afresh. Version 2 had no rewards.
+      migrate: (saved, version) => {
         const state = saved as AppState;
-        return { ...state, profiles: state.profiles.map((p) => ({ ...p, learning: {} })) };
+        const profiles = state.profiles.map((p) => ({
+          ...p,
+          ...NEW_START,
+          learning: version < 2 ? {} : p.learning,
+        }));
+        return { ...state, profiles };
       },
     },
   ),
@@ -155,3 +224,7 @@ export const parentGate = {
     return Date.now() < gateOpenUntil;
   },
 };
+
+/** Whether a child's age band has a kind of reward (CLAUDE.md §4). */
+export const hasReward = (profile: ChildProfile, reward: Reward) =>
+  getProfile(profile.ageBand).rewards.includes(reward);

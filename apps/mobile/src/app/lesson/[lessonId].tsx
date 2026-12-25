@@ -40,6 +40,7 @@ import {
   packs,
   sayings,
   speechLocale,
+  units,
   wordsBefore,
 } from "../../content";
 import { conceptOf, introOf } from "../../content/art";
@@ -63,6 +64,10 @@ const LISTEN_MS = 1800;
 const CHIME_MS = 550;
 /** What's missing? shows every picture at least this long, even if speech is unavailable. */
 const LOOK_MS = 2000;
+
+/** Where a lesson comes in its topic, from 0. */
+const placeOf = ({ id, unitId }: Lesson) =>
+  units.find((u) => u.id === unitId)?.lessons.findIndex((l) => l.id === id);
 
 /** Lesson player. Wrong answers never end the lesson; leaving needs a hold (CLAUDE.md §9). */
 export default function LessonScreen() {
@@ -280,6 +285,9 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
       progress: done.progress,
       sticker: done.reward.sticker,
       opener: done.opener,
+      bigFold: lesson.kind === "bigFold",
+      firstTimeAt: firstTime ? placeOf(lesson) : undefined,
+      exercises: session.exercises,
     });
     // The lesson is saved, so leaving the game early loses nothing.
     router.replace({

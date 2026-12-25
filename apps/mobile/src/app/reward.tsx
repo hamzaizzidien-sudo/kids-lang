@@ -25,17 +25,17 @@ const CHEERERS: CharacterId[] = ["cheerleader", "silly", "explorer", "calm"];
 type Params = { lesson?: string; sticker?: string; crease?: string };
 
 /**
- * End of lesson: a sticker, then everyone celebrates what the child can now say. The world update
- * is the crease itself, which the child makes back on the map (CLAUDE.md §9).
+ * End of lesson: a sticker, then everyone celebrates what the child can now say. After it come the
+ * stars and the paper chain (earned.tsx).
  */
 export default function Reward() {
   // `crease` is only set the first time a lesson is finished.
   const { lesson, sticker, crease } = useLocalSearchParams<Params>();
   const profile = useActiveProfile();
   const [party, setParty] = useState(!sticker);
-  const toMap = () => router.dismissTo({ pathname: "/world", params: crease ? { crease } : {} });
+  const onNext = () => router.replace({ pathname: "/earned", params: { crease } });
   if (!party && sticker) return <Sticker conceptId={sticker} onNext={() => setParty(true)} />;
-  return <Party words={wordsOf(lesson)} lang={profile?.lang} onNext={toMap} />;
+  return <Party words={wordsOf(lesson)} lang={profile?.lang} onNext={onNext} />;
 }
 
 /** What the lesson was about: its new words, or the latest ones if it was practice. */
@@ -188,7 +188,7 @@ function Party({ words, lang, onNext }: { words: ConceptId[]; lang?: string; onN
       </Fit>
       <NextBar
         onPress={onNext}
-        label={t("reward.home")}
+        label={t("reward.next")}
         showLabel={captions}
         testID="reward-home"
       />

@@ -7,11 +7,14 @@ import { getPack, manifest } from "../../content";
 import { Screen } from "../../lib/Screen";
 import { useApp } from "../../lib/store";
 
+const GOALS = [3, 5, 7] as const;
+
 /** Grown-up settings (stub): players, language per player, reset and delete. */
 export default function ParentSettings() {
   const { t } = useTranslation();
   const { profiles, activeId, selectProfile, setLanguage, removeProfile, resetProgress } = useApp();
-  const { captions, setCaptions, openAll, setOpenAll } = useApp();
+  const { captions, setCaptions, openAll, setOpenAll, setGoal } = useApp();
+  const active = profiles.find((p) => p.id === activeId);
 
   return (
     <Screen>
@@ -56,6 +59,24 @@ export default function ParentSettings() {
             </View>
           </PaperCard>
         ))}
+        {active && (
+          <>
+            <Text style={styles.h2}>{t("parent.goal")}</Text>
+            <View style={styles.row}>
+              {GOALS.map((goal) => (
+                <BigButton
+                  key={goal}
+                  onPress={() => setGoal(goal)}
+                  label={t("parent.goalDays", { number: goal })}
+                  size={64}
+                  color={active.rewards.goal === goal ? colors.gold : colors.card}
+                  testID={`goal-${goal}`}
+                />
+              ))}
+            </View>
+            <Text style={styles.hint}>{t("parent.goalHint")}</Text>
+          </>
+        )}
         <BigButton
           onPress={() => setCaptions(!captions)}
           label={t(captions ? "parent.captionsOn" : "parent.captionsOff")}

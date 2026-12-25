@@ -1,6 +1,8 @@
 import { act } from "@testing-library/react-native";
 import { learningFor, parentGate, useApp } from "../src/lib/store";
 
+const played = { bigFold: false, exercises: [] };
+
 describe("local profiles", () => {
   beforeEach(() => act(() => useApp.setState({ profiles: [], activeId: undefined })));
 
@@ -11,12 +13,13 @@ describe("local profiles", () => {
       selectProfile(id);
       setLanguage("tr");
       finishLesson({
+        ...played,
         lessonId: "animals-1-1",
         progress: { "animal.cat": { step: 1, dueDay: 2, activities: ["listenTap"] } },
         sticker: "animal.cat",
         opener: "listenTap",
       });
-      finishLesson({ progress: {}, opener: "shadowMatch" });
+      finishLesson({ ...played, progress: {}, opener: "shadowMatch" });
       setLanguage("fr");
     });
     const p = useApp.getState().profiles[0]!;
@@ -35,12 +38,22 @@ describe("local profiles", () => {
       const id = s.addProfile("Kit", "calm");
       s.selectProfile(id);
       s.setLanguage("es");
-      s.finishLesson({ lessonId: "animals-1-1", progress: {} });
+      s.finishLesson({ ...played, lessonId: "animals-1-1", progress: {} });
       s.resetProgress(id);
     });
     expect(useApp.getState().profiles[0]!.learning).toEqual({});
     act(() => s.removeProfile(useApp.getState().profiles[0]!.id));
     expect(useApp.getState()).toMatchObject({ profiles: [], activeId: undefined });
+  });
+
+  it("keeps players and their learning when rewards arrive", () => {
+    const { migrate } = useApp.persist.getOptions();
+    const learning = { es: { progress: {}, completedLessons: ["hello-1-1"], stickers: [] } };
+    const old = { profiles: [{ id: "p", nickname: "Bee", learning }] };
+    expect(migrate!(old, 2)).toMatchObject({
+      profiles: [{ nickname: "Bee", learning, rewards: { stars: 0 }, world: { places: {} } }],
+    });
+    expect(migrate!(old, 1)).toMatchObject({ profiles: [{ learning: {} }] });
   });
 
   it("opens the parent gate only for a while", () => {

@@ -156,6 +156,16 @@ A lesson goes: activities, a game, the sticker, then a celebration. The lesson i
 - Games use only words the child has met; a new word needs 3 activities in its lesson first (`gameWords`). They are practice, so they never change what counts as known.
 - Nilo explains each game in full the first 2 times, then just names it. In Bounce, a paper plane replaces the bird when "bird" is one of the words.
 
+### Rewards
+Rules live in `packages/engine/src/rewards.ts`, pure and given the day; the store keeps one `Rewards` per child, shared by their languages. The age band's `rewards` list turns each part on: `collections` (stars, boxes, paper world), `streak` (the chain), `quests` (missions).
+- **Nothing is ever taken away.** No screen shows a loss, and no character is sad that a child was away.
+- **Paper stars:** 10 a lesson, 20 a Big Fold, 5 a mission. They stop after 3 lessons a day, when Mina suggests a rest; the child can play on. Never sold for money.
+- **Paper chain:** one link for each day with a lesson. Rest days (a grown-up picks 3, 5 or 7 days a week) come first, then a paper clip holds a missed day by itself. One clip per 7 links, 2 kept. When both run out the chain is hung up and a new one starts. Links 7, 30, 50 and 100 unlock special papers.
+- **Gift boxes:** after lessons 4 and 8 the first time. The child opens one of three, and none is empty or shows what the others held. An unopened box waits on the map.
+- **Missions:** 3 a day, each asked for by a friend. Two lessons in a row must always be able to finish all three; a test checks this against the real course.
+- **My paper world** (`app/my-world.tsx`): stars buy patterned papers (50) and scenery (150), which the child drags about. Tapping only tries a thing on; the gold button gets it. Things for sale are data in `apps/mobile/src/rewards/art.ts`.
+- Not built yet: outfits, gold folds, the sticker album, family missions, notes to grown-ups.
+
 ### Launch templates (3–5)
 `listenTap`, `whoSaidIt`, `dragMatch`, `sayIt`, `popBubbles`, `singAlong`, `storyMoment`.
 **Built:** `meet`, `listenTap`, `dragMatch`, `sayIt`, `paperPairs`, `hideAndSeek`, `whoSaidIt`, `whatsMissing`, `shadowMatch`. The blueprint lists the rest.
@@ -254,7 +264,7 @@ interface CharacterController {
 - **Listening is never an answer.** Where a sound is one of the choices, tapping it plays it again, as often as the child likes, and answering is a separate step (in `whoSaidIt`, the tick under each chatterbox).
 - **A right answer always sounds good.** The `right` chime plays first, then the praise, so neither hides the other. Each correct match along the way gets a small `match` ding.
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
-- A session is 5–6 exercises, then a game, then a sticker, then everyone celebrates what the child can now say (never a goodbye: the lesson ends on a high), then the child makes the crease on the map (that is the world update).
+- A session is 5–6 exercises, then a game, then a sticker, then everyone celebrates what the child can now say (never a goodbye: the lesson ends on a high), then today's stars and paper chain, then a gift box if there is one, then the child makes the crease on the map (that is the world update).
 - Every character that comes on screen uses `appear()`, so the unfold is the app's signature moment. The `explorer` (Tamu) unfolds on the world map to introduce a new unit.
 - **Moving on is the child's choice.** `NextBar`, the same big green button, sits at the foot of every screen that can be left: new words, answered activities, sticker, celebration, crease and map. Green (`colors.go`) button means "next" and nothing else. Screens never move on by themselves.
 - Leaving a lesson takes a hold-to-exit gesture, so accidental taps don't end it.

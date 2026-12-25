@@ -37,7 +37,17 @@ describe("end-of-lesson games", () => {
     async (kind, Game, id) => {
       const game: WordGame = make(kind);
       const onLeave = jest.fn();
-      await render(<Game start={game} lang="tr" captions={false} learning onLeave={onLeave} />);
+      const onFinish = jest.fn();
+      await render(
+        <Game
+          start={game}
+          lang="tr"
+          captions={false}
+          learning
+          onFinish={onFinish}
+          onLeave={onLeave}
+        />,
+      );
       const choices = new RegExp(`^${id}`);
       expect(screen.queryByTestId(choices)).toBeNull();
       for (let i = 0; i < 30 && !screen.queryAllByTestId(choices).length; i++) await pass(1000);
@@ -62,6 +72,7 @@ describe("end-of-lesson games", () => {
       }
       await pass(20_000);
       expect(onLeave).not.toHaveBeenCalled();
+      expect(onFinish).toHaveBeenCalledTimes(1);
       await fireEvent.press(screen.getByTestId("game-next"));
       expect(onLeave).toHaveBeenCalled();
     },
@@ -75,7 +86,14 @@ describe("end-of-lesson games", () => {
     "%s never gets stuck, however fast and carelessly it's tapped",
     async (kind, Game, id) => {
       await render(
-        <Game start={make(kind)} lang="tr" captions={false} learning onLeave={() => {}} />,
+        <Game
+          start={make(kind)}
+          lang="tr"
+          captions={false}
+          learning
+          onFinish={() => {}}
+          onLeave={() => {}}
+        />,
       );
       let taps = 0;
       for (; taps < 2500 && !screen.queryByTestId("game-next"); taps++) {
