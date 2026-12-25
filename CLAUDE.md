@@ -147,8 +147,8 @@ Topics follow how children pick up words, not a random list: hello & goodbye, fa
 
 ### End-of-lesson games
 A lesson goes: activities, a game, the sticker, then a celebration. The lesson is saved before the game starts, so leaving it early loses nothing.
-- Rules live in `packages/engine/src/games.ts` (`createGame`, `playRound`). There are 8 games and 8 lessons in a topic, so `gameFor` gives each lesson its own, in a different order per topic. A Big Fold always ends with a long Bounce. Daily revision changes its game every day.
-- Screens live in `apps/mobile/src/games`. `useWordGame` and `GameFrame` hold everything the games share, so a new game is only its own scene. Grown-ups can open any game from their area (`app/parent/games.tsx`); it earns nothing.
+- Rules live in `packages/engine/src/games.ts` (`createGame`, `playRound`). There are 16 games. `gameFor` takes them in turn through the whole course, so a topic never has one twice and most come back every other topic. The very first lesson and every Big Fold end with Bounce. Daily revision changes its game every day.
+- Screens live in `apps/mobile/src/games`. `useWordGame` and `GameFrame` hold everything the games share, so a new game is only its own scene. `Tally` shows how far the child has come, and `useClock` moves things that swim or stroll by. Grown-ups can open any game from their area (`app/parent/games.tsx`); it earns nothing.
 - **A game says only the word being asked for,** when it is asked or replayed. It never repeats a word after the answer, or names a wrong picture, because that runs into the next word.
 - **Bounce:** hear a word, tap its picture, and the paper bird bounces off it, up from the meadow to the sun. 8 rounds, or 12 after a Big Fold; 2 pads at level 1, then 3.
 - **Peekaboo:** everyone peeks out of the paper house, the flaps close, then a name is called. A wrong flap stays open, so the child sees who was there. 6 rounds, up to 3 flaps. Sayings are never hidden, so topics made of sayings skip it.
@@ -158,7 +158,15 @@ A lesson goes: activities, a game, the sticker, then a celebration. The lesson i
 - **Dragon parade:** lead the dragon to the right picture, by dragging or tapping. Everything it finds joins its tail. 8 rounds.
 - **Treasure map:** pick the right path at each fork, and the next fold of the map opens. 6 forks, then the treasure.
 - **Fly through:** tap to flap up to the right window, or tap a window to fly straight there. The wall waits for the first tap, and a bump brings the same wall round again. 6 walls, with 2 windows at level 1, then 3.
-- All 8 play from level 1 with single words. The blueprint's harder versions (two planes in order, lists, sizes and colours, longer directions) come with later levels.
+- **Jumping frogs:** pull the paper frog back and let go, or tap a lily pad. 8 rounds. A grasshopper jumps instead when "frog" is one of the words.
+- **Fishing pond:** lower the hook to the fish carrying the picture, by dragging or tapping. 8 rounds. Fish wait for the hook.
+- **Night light:** move the lantern to light up what's hidden, then tap it. Nothing can be chosen before it has been seen. 6 rounds. Like Peekaboo, it never hides sayings.
+- **Paper garden:** press and hold a pot until its flower unfolds. Two taps do it too, and a pot keeps what it has grown.
+- **Photo safari:** press the camera when the picture is in the frame, or tap the picture. Whatever walks off comes round again. 8 photos.
+- **Marble run:** tip the ramps, then let the marble go. Tapping a picture tips the ramps towards it. 2 pictures at level 1, then 3 with a second ramp. It never starts pointing at the answer.
+- **Paper shop** and **Paper band** ask for a short list (`asks`, `stillAsked`): one word first, then two. The shop takes them in any order and always leaves something on the shelf; the band needs the right order, then plays the tune back. The list isn't repeated part-way unless the child slips or waits.
+- Waiting for later levels: Magic word (until speech can be recognised), Paper train (level 3 phrases) and Puppet show (level 5 sentences).
+- All 16 play from level 1 with single words. The blueprint's harder versions (two planes in order, lists, sizes and colours, longer directions) come with later levels.
 - No game can be lost or has a time limit. A wrong picture costs nothing: the word is said again with the right picture wiggling. A child who waits gets the word again and a paper hand showing where to tap.
 - Games use only words the child has met; a new word needs 3 activities in its lesson first (`gameWords`). They are practice, so they never change what counts as known.
 - Nilo explains each game in full the first 2 times, then just names it. In Bounce, a paper plane replaces the bird when "bird" is one of the words.

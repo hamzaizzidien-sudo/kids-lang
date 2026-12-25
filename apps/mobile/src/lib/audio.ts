@@ -32,7 +32,13 @@ export type Effect =
   | "whoosh"
   | "stack"
   | "gobble"
-  | "steps";
+  | "steps"
+  | "water"
+  | "camera"
+  | "roll"
+  | "drumLow"
+  | "drumMid"
+  | "drumHigh";
 
 // For lines with no recording: each character gets its own device-voice pitch.
 const PITCH: Record<string, number> = {

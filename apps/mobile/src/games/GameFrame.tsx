@@ -12,7 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Word } from "../lesson/Word";
+import { ListedWord, Word } from "../lesson/Word";
 import { Screen } from "../lib/Screen";
 import type { GameProps, PlayingGame } from "./useWordGame";
 
@@ -57,13 +57,27 @@ export function GameFrame({
         >
           <Chatterbox ref={refs.chatterbox} size={72} />
           {playing && round && (
-            <Word
-              word={round.prompt}
-              direction={game.direction}
-              lang={lang}
-              size={28}
-              meaning={game.misses > 0}
-            />
+            <View style={styles.asks}>
+              {round.asks.length > 1 ? (
+                round.asks.map((id) => (
+                  <ListedWord
+                    key={id}
+                    word={game.words[id]!}
+                    direction={game.direction}
+                    lang={lang}
+                    meaning={game.misses > 0}
+                  />
+                ))
+              ) : (
+                <Word
+                  word={round.prompt}
+                  direction={game.direction}
+                  lang={lang}
+                  size={28}
+                  meaning={game.misses > 0}
+                />
+              )}
+            </View>
           )}
         </Pressable>
         <ReplayAudioButton size={64} onPress={play.replay} />
@@ -112,6 +126,7 @@ const styles = StyleSheet.create({
     minHeight: 80,
   },
   tall: { minHeight: 106 },
+  asks: { flexShrink: 1 },
   scene: {
     flex: 1,
     overflow: "hidden",
