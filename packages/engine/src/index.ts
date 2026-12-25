@@ -5,3 +5,4 @@ export * from "./mixer";
 export { TEMPLATES, type TemplateFn } from "./templates";
 export * from "./session";
 export * from "./casting";
+export * from "./bounce";

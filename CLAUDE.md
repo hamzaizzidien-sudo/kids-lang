@@ -145,6 +145,13 @@ Fail the build if any of these is true:
 ### Course order
 Topics follow how children pick up words, not a random list: hello & goodbye, family, animals, food & fruit, body, toys, clothes, numbers, colours, feelings. Each unit's `why` gives the reason. The map is one path in that order, and one lesson is open at a time. Grown-ups can open them all in their area (`openAll`).
 
+### End-of-lesson games
+A lesson goes: activities, a game, then the sticker. The lesson is saved before the game starts, so leaving it early loses nothing.
+- **Bounce (built)** (`bounce.ts`, `apps/mobile/src/app/bounce.tsx`): hear a word, tap its picture, and the paper bird bounces off it, up from the meadow to the sun. 8 rounds, or 12 after a Big Fold; 2 pads at level 1, then 3.
+- It can't be lost and has no time limit. A wrong pad is a small bounce, then the word again with the right picture wiggling. A child who waits gets the word again and a paper hand showing where to tap.
+- Games use only words the child has met; a new word needs 3 activities in its lesson first (`bounceWords`). They are practice, so they never change what counts as known.
+- Nilo explains the game in full for the first 2 lessons, then just names it. A paper plane replaces the bird when "bird" is one of the words.
+
 ### Launch templates (3–5)
 `listenTap`, `whoSaidIt`, `dragMatch`, `sayIt`, `popBubbles`, `singAlong`, `storyMoment`.
 **Built:** `meet`, `listenTap`, `dragMatch`, `sayIt`, `paperPairs`, `hideAndSeek`, `whoSaidIt`, `whatsMissing`, `shadowMatch`. The blueprint lists the rest.
@@ -242,7 +249,7 @@ interface CharacterController {
 - Every prompt has a large replay-audio button.
 - **Listening is never an answer.** Where a sound is one of the choices, tapping it plays it again, as often as the child likes, and answering is a separate step (in `whoSaidIt`, the tick under each chatterbox).
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
-- A session is 5–6 exercises, then a sticker, then the `calm` character (Mina) says goodbye, then the child makes the crease on the map (that is the world update).
+- A session is 5–6 exercises, then a game, then a sticker, then the `calm` character (Mina) says goodbye, then the child makes the crease on the map (that is the world update).
 - Every character that comes on screen uses `appear()`, so the unfold is the app's signature moment. The `explorer` (Tamu) unfolds on the world map to introduce a new unit.
 - **Moving on is the child's choice.** `NextBar`, the same big green button, sits at the foot of every screen that can be left: new words, answered activities, sticker, goodbye, crease and map. Green (`colors.go`) button means "next" and nothing else. Screens never move on by themselves.
 - Leaving a lesson takes a hold-to-exit gesture, so accidental taps don't end it.

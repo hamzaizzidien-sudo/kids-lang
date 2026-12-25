@@ -65,6 +65,10 @@
     "crease": {
       "prompt": "Finger pressing a sharp crease into a sheet of paper, one smooth slide, close up, dry",
       "seconds": 0.9
+    },
+    "bounce": {
+      "prompt": "One soft springy paper trampoline bounce with a light whoosh upwards, playful, children's game, dry, no music",
+      "seconds": 0.7
     }
   },
   "sounds": {

@@ -7,8 +7,10 @@ import {
 } from "@kids-lang/characters";
 import {
   answer,
+  bounceWords,
   castFor,
   createSession,
+  wordsIn,
   type Choice,
   type ExerciseState,
   type ExerciseView,
@@ -32,9 +34,9 @@ import { StyleSheet, View } from "react-native";
 import {
   SMOOTH_FOLD,
   getPack,
+  findLesson,
   getProfile,
   concepts,
-  lessons,
   packs,
   sayings,
   speechLocale,
@@ -64,7 +66,7 @@ const LOOK_MS = 2000;
 export default function LessonScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const profile = useActiveProfile();
-  const lesson = lessonId === SMOOTH_FOLD.id ? SMOOTH_FOLD : lessons.get(lessonId);
+  const lesson = findLesson(lessonId);
   if (!profile?.lang || !lesson) return <Redirect href="/world" />;
   return <LessonPlayer key={lessonId} lesson={lesson} lang={profile.lang} />;
 }
@@ -272,9 +274,15 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
       sticker: done.reward.sticker,
       opener: done.opener,
     });
+    // The lesson is saved, so leaving the game early loses nothing.
     router.replace({
-      pathname: "/reward",
-      params: { sticker: done.reward.sticker ?? "", crease: firstTime ? lesson.id : "" },
+      pathname: "/bounce",
+      params: {
+        lesson: lesson.id,
+        words: bounceWords(session.exercises, wordsBefore(lesson)).join(),
+        sticker: done.reward.sticker ?? "",
+        crease: firstTime ? lesson.id : "",
+      },
     });
   };
 
@@ -445,14 +453,6 @@ function openingLine(v: ExerciseView, t: (key: string) => string): string {
 function lineFor(v: ExerciseView): string {
   if (!("prompt" in v) || !sayings.has(v.prompt.conceptId)) return v.template;
   return v.template === "listenTap" ? "findSaying" : v.template;
-}
-
-function wordsIn(v: ExerciseView): ConceptId[] {
-  if ("choices" in v) return v.choices;
-  if ("pictures" in v) return v.pictures;
-  if ("cards" in v) return v.cards.map((c) => c.word.conceptId);
-  if ("sayings" in v) return v.sayings.map((s) => s.word.conceptId);
-  return [v.prompt.conceptId];
 }
 
 /** An exercise as it looks once answered. */

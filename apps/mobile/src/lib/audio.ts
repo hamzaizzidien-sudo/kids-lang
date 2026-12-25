@@ -16,7 +16,7 @@ const MAX_CLIP_MS = 10_000;
 const EFFECT_GAP_MS = 250;
 
 /** Short sounds that play under the voices. */
-export type Effect = "unfold" | "right" | "oops" | "sticker" | "crease";
+export type Effect = "unfold" | "right" | "oops" | "sticker" | "crease" | "bounce";
 
 // For lines with no recording: each character gets its own device-voice pitch.
 const PITCH: Record<string, number> = {

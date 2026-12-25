@@ -1,7 +1,7 @@
 import type { CharacterId, Concept, LanguagePack } from "@kids-lang/content-schema";
 import { enGB } from "./strings";
 
-const { lesson, profiles, language, reward, world, units } = enGB;
+const { bounce, lesson, profiles, language, reward, world, units } = enGB;
 const speaking = [lesson.sayIt, lesson.sayItTurn, ...lesson.correct];
 
 /** The first half of meeting a word: says which language comes next. */
@@ -32,6 +32,8 @@ export const linesFor = (
     lesson.whatsMissing,
     lesson.paperPairs,
     lesson.dragMatch,
+    bounce.intro,
+    bounce.again,
     ...speaking,
   ],
   cheerleader: [...speaking, reward.sticker],

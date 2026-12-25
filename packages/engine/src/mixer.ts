@@ -125,7 +125,7 @@ export function mixLesson(
 }
 
 /** Words to go beside the target: this lesson's first, and any that sound like it last. */
-function companions(
+export function companions(
   target: ConceptId,
   focus: readonly ConceptId[],
   met: readonly ConceptId[],
