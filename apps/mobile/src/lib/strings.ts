@@ -56,6 +56,27 @@ export const enGB = {
       intro: "Let's sail paper boats! Listen to the word, then send the boat to its island!",
       again: "Let's sail paper boats!",
     },
+    planes: {
+      intro:
+        "Let's throw paper planes! Listen to the word, then throw it to the friend who wants it!",
+      again: "Let's throw paper planes!",
+    },
+    tower: {
+      intro: "Let's build a tower to the moon! Listen, then stack the box with that picture!",
+      again: "Let's build a tower to the moon!",
+    },
+    dragon: {
+      intro: "Let's join the dragon parade! Listen, then lead the dragon to that picture!",
+      again: "Let's join the dragon parade!",
+    },
+    treasure: {
+      intro: "Let's find the treasure! Listen, then go to the place with that picture!",
+      again: "Let's find the treasure!",
+    },
+    fly: {
+      intro: "Let's fly! Listen, then tap to flap up to the window with that picture!",
+      again: "Let's fly through the windows!",
+    },
     top: "You did it!",
   },
   reward: {
@@ -171,6 +192,8 @@ export const enGB = {
     openAllHint: "Lessons normally open one at a time, in order. Open them all to look around.",
     captionsOn: "Words on screen: on",
     captionsOff: "Words on screen: off",
+    games: "Try the games",
+    gamesHint: "Play any game with a few words. It doesn't earn or change anything.",
     captionsHint: "Shows what the characters say, so a grown-up can read along and help.",
   },
 };

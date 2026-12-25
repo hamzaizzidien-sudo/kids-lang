@@ -147,11 +147,18 @@ Topics follow how children pick up words, not a random list: hello & goodbye, fa
 
 ### End-of-lesson games
 A lesson goes: activities, a game, the sticker, then a celebration. The lesson is saved before the game starts, so leaving it early loses nothing.
-- Rules live in `packages/engine/src/games.ts` (`createGame`, `playRound`). `gameFor` picks the game from the lesson's place in its topic, so no two lessons running end the same way. A Big Fold always ends with a long Bounce.
-- Screens live in `apps/mobile/src/games`. `useWordGame` and `GameFrame` hold everything the games share, so a new game is only its own scene.
+- Rules live in `packages/engine/src/games.ts` (`createGame`, `playRound`). There are 8 games and 8 lessons in a topic, so `gameFor` gives each lesson its own, in a different order per topic. A Big Fold always ends with a long Bounce. Daily revision changes its game every day.
+- Screens live in `apps/mobile/src/games`. `useWordGame` and `GameFrame` hold everything the games share, so a new game is only its own scene. Grown-ups can open any game from their area (`app/parent/games.tsx`); it earns nothing.
+- **A game says only the word being asked for,** when it is asked or replayed. It never repeats a word after the answer, or names a wrong picture, because that runs into the next word.
 - **Bounce:** hear a word, tap its picture, and the paper bird bounces off it, up from the meadow to the sun. 8 rounds, or 12 after a Big Fold; 2 pads at level 1, then 3.
-- **Peekaboo:** everyone peeks out of the paper house, the flaps close, then a name is called. A wrong flap says who was there and stays open. 6 rounds, up to 3 flaps. Sayings are never hidden, so topics made of sayings skip it.
+- **Peekaboo:** everyone peeks out of the paper house, the flaps close, then a name is called. A wrong flap stays open, so the child sees who was there. 6 rounds, up to 3 flaps. Sayings are never hidden, so topics made of sayings skip it.
 - **Paper boats:** hear a word and send the boat to its island, by dragging it or tapping the island. 2 seas of 4 boats.
+- **Paper planes:** three friends each think of something. Throw the plane, or tap a friend, to give it to whoever wants the word. Only the wish that came true changes. 8 rounds.
+- **Box tower:** stack the box with the right picture, by dragging or tapping. A friend rides the tower up to the moon. 8 boxes.
+- **Dragon parade:** lead the dragon to the right picture, by dragging or tapping. Everything it finds joins its tail. 8 rounds.
+- **Treasure map:** pick the right path at each fork, and the next fold of the map opens. 6 forks, then the treasure.
+- **Fly through:** tap to flap up to the right window, or tap a window to fly straight there. The wall waits for the first tap, and a bump brings the same wall round again. 6 walls, with 2 windows at level 1, then 3.
+- All 8 play from level 1 with single words. The blueprint's harder versions (two planes in order, lists, sizes and colours, longer directions) come with later levels.
 - No game can be lost or has a time limit. A wrong picture costs nothing: the word is said again with the right picture wiggling. A child who waits gets the word again and a paper hand showing where to tap.
 - Games use only words the child has met; a new word needs 3 activities in its lesson first (`gameWords`). They are practice, so they never change what counts as known.
 - Nilo explains each game in full the first 2 times, then just names it. In Bounce, a paper plane replaces the bird when "bird" is one of the words.
@@ -263,6 +270,7 @@ interface CharacterController {
 - Touch targets of at least 64pt. Tolerate imprecise taps.
 - Every prompt has a large replay-audio button.
 - **Listening is never an answer.** Where a sound is one of the choices, tapping it plays it again, as often as the child likes, and answering is a separate step (in `whoSaidIt`, the tick under each chatterbox).
+- **Show what changed and where to tap.** In `whatsMissing` the picture folds up in front of the child (`FoldingCard`), its full-size gap stays, and once a word is picked the gap glows with a hand on it. Replaying the instruction shows the fold again.
 - **A right answer always sounds good.** The `right` chime plays first, then the praise, so neither hides the other. Each correct match along the way gets a small `match` ding.
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
 - A session is 5–6 exercises, then a game, then its stickers go into the album, then everyone celebrates what the child can now say (never a goodbye: the lesson ends on a high), then today's stars and paper chain, then a gift box if there is one, then the child makes the crease on the map (that is the world update).

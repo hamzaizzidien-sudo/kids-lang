@@ -37,6 +37,8 @@ export function GameFrame({
 }) {
   const { t } = useTranslation();
   const { game, round, playing, refs } = play;
+  // Room for the word, how to say it and what it means, so the scene never changes size mid-game.
+  const tall = captions && Boolean(game.rounds[0]?.prompt.transliteration);
   const caption = (line: string) =>
     captions && (
       <SpeechBubble below>
@@ -48,7 +50,11 @@ export function GameFrame({
     <Screen>
       <View style={styles.top}>
         <HoldToExit onExit={onLeave} label={t("lesson.exit")} />
-        <Pressable onPress={play.replay} style={styles.word} accessibilityLabel="Chatterbox">
+        <Pressable
+          onPress={play.replay}
+          style={[styles.word, tall && styles.tall]}
+          accessibilityLabel="Chatterbox"
+        >
           <Chatterbox ref={refs.chatterbox} size={72} />
           {playing && round && (
             <Word
@@ -63,7 +69,7 @@ export function GameFrame({
         <ReplayAudioButton size={64} onPress={play.replay} />
       </View>
 
-      <View style={styles.scene} onLayout={(e) => onSize(e.nativeEvent.layout)}>
+      <View style={styles.scene} testID="scene" onLayout={(e) => onSize(e.nativeEvent.layout)}>
         {children}
         {!playing && (
           <View style={styles.host} pointerEvents="none">
@@ -105,6 +111,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     minHeight: 80,
   },
+  tall: { minHeight: 106 },
   scene: {
     flex: 1,
     overflow: "hidden",

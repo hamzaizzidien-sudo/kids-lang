@@ -94,8 +94,7 @@ export function Boats(props: GameProps) {
       y.value = 0;
       x.value = -scene.width;
     });
-    later(SAIL_MS + 700, () => void play.sayWord());
-    later(SAIL_MS + (newSea ? 2300 : 1700), () => {
+    later(SAIL_MS + (newSea ? 1800 : 1300), () => {
       play.commit(next);
       busy.current = false;
       if (next.index === next.rounds.length) return play.celebrate();

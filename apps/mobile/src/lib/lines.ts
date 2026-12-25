@@ -1,4 +1,5 @@
 import type { CharacterId, Concept, LanguagePack } from "@kids-lang/content-schema";
+import { GAME_KINDS } from "@kids-lang/engine";
 import { badgeLine } from "../rewards/lines";
 import { enGB } from "./strings";
 
@@ -36,7 +37,7 @@ export const linesFor = (
     lesson.whatsMissing,
     lesson.paperPairs,
     lesson.dragMatch,
-    ...[games.bounce, games.peekaboo, games.boats].flatMap((g) => [g.intro, g.again]),
+    ...GAME_KINDS.flatMap((kind) => [games[kind].intro, games[kind].again]),
     missions.find,
     album.intro,
     album.soon,

@@ -19,6 +19,7 @@ import {
   Wiggle,
   colors,
   fonts,
+  paperShadow,
   space,
 } from "@kids-lang/ui";
 import { useEffect, useRef, useState } from "react";
@@ -26,8 +27,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
 import { ConceptArt, ConceptPicture, UnfoldingArt, conceptOf, meaningOf } from "../content/art";
+import { TappingHand } from "../content/Hand";
 import { LivingArt } from "../content/LivingArt";
 import { CARD_GAP, useCardSize } from "../lib/useCardSize";
+import { FoldingCard } from "./FoldingCard";
 import { Word } from "./Word";
 import { WordToken, useDropTargets, type ActivityProps } from "./exercises";
 
@@ -187,44 +190,58 @@ export function WhoSaidIt({
   );
 }
 
+/** Every picture showing, one folding up, or one gone and a gap in its place. */
+export type Folding = "flat" | "folding" | "gone";
+
 /** One picture folds away; drag (or tap) the right spoken word into the gap. */
 export function WhatsMissing({
   state,
   solved,
-  foldedAway,
+  fold,
   playWord,
   onDrop,
   disabled,
   lang,
 }: ActivityProps & {
   state: ExerciseState & { view: WhatsMissingView };
-  foldedAway: boolean;
+  fold: Folding;
   playWord: (w: WordView) => void;
   onDrop: (word: ConceptId, gap: ConceptId) => void;
 }) {
   const card = useCardSize();
   const [selected, setSelected] = useState<ConceptId>();
+  /** The gap was tapped before a word: the words wiggle, to show what comes first. */
+  const [early, setEarly] = useState(false);
   const { register, dropAt } = useDropTargets();
+  const gone = fold === "gone" && !solved;
   const { pictures, words, answer, direction } = state.view;
   return (
     <View style={styles.apart}>
       <View style={styles.row}>
         {pictures.map((id) =>
-          foldedAway && !solved && id === answer ? (
-            <Pressable
-              key="gap"
-              ref={register(id)}
-              onPress={() => {
-                if (!selected) return;
-                onDrop(selected, answer);
-                setSelected(undefined);
-              }}
-              disabled={disabled}
-              accessibilityRole="button"
-              accessibilityLabel="gap"
-              testID="gap"
-              style={[styles.gap, selected && { backgroundColor: colors.gold }]}
-            />
+          fold !== "flat" && !solved && id === answer ? (
+            <View key="gap" style={{ width: card + paperShadow.offset }}>
+              <Pressable
+                ref={register(id)}
+                onPress={() => {
+                  if (!selected) return setEarly(true);
+                  onDrop(selected, answer);
+                  setSelected(undefined);
+                }}
+                disabled={disabled || !gone}
+                accessibilityRole="button"
+                accessibilityLabel="gap"
+                testID="gap"
+                style={[
+                  styles.gap,
+                  { width: card, height: card },
+                  selected && gone && { backgroundColor: colors.gold },
+                ]}
+              >
+                {selected && gone && <TappingHand style={styles.hand} />}
+              </Pressable>
+              {fold === "folding" && <FoldingCard conceptId={id} size={card} />}
+            </View>
           ) : (
             <ConceptPicture
               key={id}
@@ -236,17 +253,17 @@ export function WhatsMissing({
         )}
       </View>
       <View style={[styles.row, styles.words]}>
-        {foldedAway &&
-          !solved &&
+        {gone &&
           words.map((w) => (
             <WordToken
               key={w.conceptId}
               word={w}
               disabled={disabled}
               selected={selected === w.conceptId}
-              hint={state.highlight === w.conceptId}
+              hint={early || state.highlight === w.conceptId}
               label={<Word word={w} direction={direction} lang={lang} size={19} onColor />}
               onPick={() => {
+                setEarly(false);
                 setSelected(w.conceptId);
                 playWord(w);
               }}
@@ -358,7 +375,9 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderStyle: "dashed",
     borderColor: colors.inkSoft,
+    backgroundColor: colors.card,
   },
+  hand: { right: 8, bottom: -16 },
   pairs: { maxWidth: CARD * 2 + space.md, alignSelf: "center" },
   card: { width: CARD, height: CARD },
 });
