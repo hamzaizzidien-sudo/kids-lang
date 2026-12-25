@@ -75,12 +75,16 @@ export function Chatterbox({
     () => ({
       async say(audioRef) {
         clearInterval(flap.current);
-        flap.current = setInterval(() => setOpen((o) => !o), FLAP_MS);
+        const mine = setInterval(() => setOpen((o) => !o), FLAP_MS);
+        flap.current = mine;
         try {
           await Promise.all([play(audioRef), new Promise((r) => setTimeout(r, MIN_TALK_MS))]);
         } finally {
-          clearInterval(flap.current);
-          setOpen(false);
+          // Asked to speak again meanwhile: leave the newer word's mouth moving.
+          if (flap.current === mine) {
+            clearInterval(mine);
+            setOpen(false);
+          }
         }
       },
     }),

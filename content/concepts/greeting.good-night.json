@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "good night"
   },
+  "intro": { "en-GB": "Good night!" },
   "kind": "saying",
   "art": "art/placeholder_greeting.good-night.svg",
   "tags": ["greeting"]

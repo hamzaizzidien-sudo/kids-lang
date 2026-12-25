@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "rabbit"
   },
+  "intro": { "en-GB": "Look! A rabbit!" },
   "art": "art/placeholder_animal.rabbit.svg",
   "tags": ["animal"]
 }

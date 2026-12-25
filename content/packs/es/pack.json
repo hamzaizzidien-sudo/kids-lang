@@ -2,6 +2,7 @@
   "lang": "es",
   "variety": "es-ES",
   "name": "Español",
+  "nameIn": { "en-GB": "Spanish" },
   "nameAudio": "audio/es/chatterbox_name.mp3",
   "direction": "ltr",
   "lexemes": {

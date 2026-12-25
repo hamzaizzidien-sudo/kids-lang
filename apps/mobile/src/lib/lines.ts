@@ -1,24 +1,33 @@
-import type { CharacterId } from "@kids-lang/content-schema";
+import type { CharacterId, Concept, LanguagePack } from "@kids-lang/content-schema";
 import { enGB } from "./strings";
 
 const { lesson, profiles, language, reward, world, units } = enGB;
 const speaking = [lesson.sayIt, lesson.sayItTurn, ...lesson.correct];
 
+/** The first half of meeting a word: says which language comes next. */
+export const inLanguage = (pack: LanguagePack, uiLang: string) =>
+  lesson.inLanguage.replace("{{language}}", pack.nameIn[uiLang] ?? "");
+
 /**
  * Every line each character can say. `pnpm make-voices` records them, and a test checks that none
  * is missing. A line that isn't here still works: the device's own voice says it.
  */
-export const LINES: Record<CharacterId, string[]> = {
+export const linesFor = (
+  concepts: Iterable<Concept>,
+  packs: Iterable<LanguagePack>,
+  uiLang = "en-GB",
+): Record<CharacterId, string[]> => ({
   guide: [
     profiles.title,
     language.title,
-    lesson.meet,
-    lesson.meetSaying,
+    ...[...concepts].map((c) => c.intro[uiLang] ?? ""),
+    ...[...packs].map((p) => inLanguage(p, uiLang)),
     lesson.findSaying,
     lesson.listenTap,
     lesson.shadowMatch,
     lesson.hideAndSeek,
     lesson.whoSaidIt,
+    lesson.whoSaidItPick,
     lesson.whatsMissingLook,
     lesson.whatsMissing,
     lesson.paperPairs,
@@ -34,7 +43,7 @@ export const LINES: Record<CharacterId, string[]> = {
     world.crease,
     ...Object.values(units).map((unit) => world.intro.replace("{{unit}}", unit)),
   ],
-};
+});
 
 /** Where a character's recording of a line lives. */
 export function lineFile(text: string, character: string): string {

@@ -75,6 +75,7 @@ The core idea: **curriculum → concepts ← language packs**, combined at runti
 Concept {
   id: string                 // "animal.cat", "colour.red", "greeting.hello"
   gloss: Record<UILang, string>  // { "en-GB": "cat" }, for grown-ups and screen readers
+  intro: Record<UILang, string>  // "Look! A cat!", spoken before the new word
   kind?: "thing" | "saying"       // a saying ("thank you") is never hidden or shown as a shadow
   art: string                // asset ref
   sfx?: string               // e.g. meow
@@ -89,6 +90,7 @@ Exercise { id, template: ExerciseTemplate, targets: ConceptId[], distractors?: C
 // Per language
 LanguagePack {
   lang: "es" | "fr" | "ar" | "tr" | string   // open-ended: new languages are data only
+  nameIn: Record<UILang, string>              // { "en-GB": "Spanish" }
   variety?: string                            // e.g. "ar-MSA", "es-ES"
   direction: "ltr" | "rtl"
   lexemes: Record<ConceptId, Lexeme>
@@ -167,13 +169,14 @@ The cast is final: five **folded-paper** animal narrators, faceted like origami.
 
 All five characters are animals, so an otter must never appear to call itself a cat.
 - **Characters speak the child's language** (instructions and praise). **The chatterbox**, a folded-paper fortune teller (`Chatterbox`), says every word in the new language. It is not an animal and not a sixth character.
+- **A new word is met in the child's own language first:** "Look! A cat!", "In Spanish, we say…", then the chatterbox says "gato" twice. `linesFor` builds these lines from the concepts and packs.
 - `castFor` swaps a character out when their own animal is on the screen as a word (Zuzu for "rabbit", Kiko for "frog").
 - Only a character's own animal may ever be recorded in their voice.
 
 ### Recordings
 
 Voices and effects are AI-generated with ElevenLabs and bundled in the app. Nothing is generated while a child plays, and only our own scripts are ever sent.
-- `content/voices.json` holds the cast. `apps/mobile/src/lib/lines.ts` lists every line each character says.
+- `content/voices.json` holds the cast. `apps/mobile/src/lib/lines.ts` builds every line each character says.
 - After adding words or lines: `pnpm make-voices` (records only what's missing), then `pnpm build-packs`. `pnpm make-voices es/animal.cat` records one again.
 - One voice at a time: a new clip cuts off the last. Effects play underneath and are quieter. A line with no recording falls back to the device's voice.
 - An animal's own sound (`sfx`) plays only when the child first meets it, so it never gives an answer away.
@@ -237,6 +240,7 @@ interface CharacterController {
 - At most 3 choices per screen, and one action. Paper pairs is the one exception: 4 cards.
 - Touch targets of at least 64pt. Tolerate imprecise taps.
 - Every prompt has a large replay-audio button.
+- **Listening is never an answer.** Where a sound is one of the choices, tapping it plays it again, as often as the child likes, and answering is a separate step (in `whoSaidIt`, the tick under each chatterbox).
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
 - A session is 5–6 exercises, then a sticker, then the `calm` character (Mina) says goodbye, then the child makes the crease on the map (that is the world update).
 - Every character that comes on screen uses `appear()`, so the unfold is the app's signature moment. The `explorer` (Tamu) unfolds on the world map to introduce a new unit.

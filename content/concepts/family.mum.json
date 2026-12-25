@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "mum"
   },
+  "intro": { "en-GB": "Look! It's Mum!" },
   "art": "art/placeholder_family.mum.svg",
   "tags": ["family"]
 }

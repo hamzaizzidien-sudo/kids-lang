@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "grandma"
   },
+  "intro": { "en-GB": "Look! It's Grandma!" },
   "art": "art/placeholder_family.grandma.svg",
   "tags": ["family"]
 }

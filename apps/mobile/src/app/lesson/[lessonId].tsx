@@ -33,25 +33,28 @@ import {
   SMOOTH_FOLD,
   getPack,
   getProfile,
+  concepts,
   lessons,
+  packs,
   sayings,
   speechLocale,
   wordsBefore,
 } from "../../content";
-import { conceptOf } from "../../content/art";
+import { conceptOf, introOf } from "../../content/art";
 import { HideAndSeek, Meet, PaperPairs, WhatsMissing, WhoSaidIt } from "../../lesson/activities";
 import { DragMatch, ListenTap, SayIt } from "../../lesson/exercises";
 import { Word } from "../../lesson/Word";
 import { audio, lineRef } from "../../lib/audio";
-import { LINES, lineFile } from "../../lib/lines";
+import { UI_LANGUAGE } from "../../lib/i18n";
+import { inLanguage, lineFile, linesFor } from "../../lib/lines";
 import { Screen } from "../../lib/Screen";
 import { learningFor, useActiveProfile, useApp } from "../../lib/store";
 
 /** Who helps after a slip, first choice first. */
 const JOKERS = ["silly", "calm"] as const;
 /** Loaded before the lesson starts, so nobody pauses before speaking. */
-const lessonLines = Object.entries(LINES).flatMap(([who, lines]) =>
-  who === "explorer" ? [] : lines.map((line) => lineFile(line, who)),
+const lessonLines = Object.entries(linesFor(concepts.values(), packs.values())).flatMap(
+  ([who, lines]) => (who === "explorer" ? [] : lines.map((line) => lineFile(line, who))),
 );
 const LISTEN_MS = 1800;
 /** What's missing? shows every picture at least this long, even if speech is unavailable. */
@@ -91,6 +94,8 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const [kikoVisible, setKikoVisible] = useState(false);
   const [listening, setListening] = useState(false);
   const [foldedAway, setFoldedAway] = useState(false);
+  /** What the host is saying, for the speech bubble. */
+  const [caption, setCaption] = useState("");
   const [praised, setPraised] = useState("");
   const narrator = useRef<CharacterController>(null);
   const kiko = useRef<CharacterController>(null);
@@ -127,8 +132,8 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   }, []);
 
   /** Says the new-language part, first time round, for a replay or for a gentle retry. */
-  const sayWords = async (v: ExerciseView) => {
-    const mine = turn.current;
+  const sayWords = async (v: ExerciseView, mine: number) => {
+    if (!alive.current || turn.current !== mine) return;
     if ("prompt" in v) await chatterbox.current?.say(v.prompt.audio);
     if (v.template !== "whoSaidIt") return;
     for (const { box, word } of v.sayings) {
@@ -142,18 +147,22 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
       const n = narrator.current;
       const mine = ++turn.current;
       const current = () => alive.current && turn.current === mine;
-      const say = async (key: string) => {
-        if (current()) await n?.talk(speak(t(`lesson.${key}`), v.host));
+      const sayLine = async (line: string) => {
+        if (!current()) return;
+        setCaption(line);
+        await n?.talk(speak(line, v.host));
       };
+      const say = (key: string) => sayLine(t(`lesson.${key}`));
       const words = async () => {
-        if (current()) await sayWords(v);
+        await sayWords(v, mine);
       };
       if (!current()) return;
       n?.setMood("wave");
       switch (v.template) {
         case "whoSaidIt":
-          await words();
           await say("whoSaidIt");
+          await words();
+          await say("whoSaidItPick");
           break;
         case "whatsMissing":
           await Promise.all([say("whatsMissingLook"), wait(LOOK_MS)]);
@@ -162,7 +171,9 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
           await say("whatsMissing");
           break;
         case "meet":
-          await say(lineFor(v));
+          // The child's own language first, so the new word has something to mean.
+          await sayLine(introOf(v.prompt.conceptId));
+          await sayLine(inLanguage(pack, UI_LANGUAGE));
           await words();
           await wait(400);
           await words();
@@ -178,13 +189,14 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
       }
       if (current()) n?.setMood("listening");
     },
-    [speak, t],
+    [pack, speak, t],
   );
 
   // Speak each new exercise once the narrator has unfolded.
   const index = session.index;
   useEffect(() => {
     setFoldedAway(false);
+    if (view) setCaption(openingLine(view, t));
     if (!ready || !view) return;
     // A cat meows as its picture unfolds. Only on meeting it: later on, that would give it away.
     const own = view.template === "meet" ? conceptOf(view.prompt.conceptId).sfx : undefined;
@@ -198,7 +210,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const respond = async (choice: Choice) => {
     if (answering.current || after || !state) return;
     answering.current = true;
-    turn.current++;
+    const mine = ++turn.current;
     setBusy(true);
     audio.stop();
     const result = answer(session, choice);
@@ -232,7 +244,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
           kiko.current?.oops(),
           kiko.current?.talk(speak(t("lesson.oops"), castFor(JOKERS, wordsIn(state.view)))),
         ]);
-        await sayWords(state.view);
+        await sayWords(state.view, mine);
         narrator.current?.setMood("listening");
       }
     } finally {
@@ -287,6 +299,11 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
     turn.current++;
     void chatterbox.current?.say(w.audio);
   };
+  /** Listening again is never an answer. */
+  const hearBox = (box: Side, w: WordView) => {
+    turn.current++;
+    void boxes.current.get(box)?.say(w.audio);
+  };
   const tap = (conceptId: ConceptId) => void respond({ type: "tap", conceptId });
   const drop = (word: ConceptId, picture: ConceptId) =>
     void respond({ type: "drop", word, picture });
@@ -297,13 +314,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const common = { disabled: busy || !ready || solved, solved, lang };
   const shown = solved ? finished(state) : state;
   const replay = () => !busy && void prompt(view);
-  const line = kikoVisible
-    ? t("lesson.oops")
-    : solved
-      ? praised
-      : view.template === "whatsMissing" && !foldedAway
-        ? t("lesson.whatsMissingLook")
-        : t(`lesson.${lineFor(view)}`);
+  const line = kikoVisible ? t("lesson.oops") : solved ? praised : caption;
   // Kiko the frog steps aside when a frog is one of the pictures.
   const joker = castFor(JOKERS, wordsIn(view));
   /** The word being asked for. Activities that show their own words don't repeat it here. */
@@ -379,6 +390,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
             {...common}
             state={{ ...shown, view }}
             boxes={boxes.current}
+            onHear={hearBox}
             onPick={(box) => void respond({ type: "box", box })}
           />
         )}
@@ -423,10 +435,16 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   );
 }
 
+/** Shown while the character unfolds, before they speak. */
+function openingLine(v: ExerciseView, t: (key: string) => string): string {
+  if (v.template === "meet") return introOf(v.prompt.conceptId);
+  return t(`lesson.${v.template === "whatsMissing" ? "whatsMissingLook" : lineFor(v)}`);
+}
+
 /** What the character says. Sayings are asked about as speech, not as things to find. */
 function lineFor(v: ExerciseView): string {
   if (!("prompt" in v) || !sayings.has(v.prompt.conceptId)) return v.template;
-  return { meet: "meetSaying", listenTap: "findSaying" }[v.template as string] ?? v.template;
+  return v.template === "listenTap" ? "findSaying" : v.template;
 }
 
 function wordsIn(v: ExerciseView): ConceptId[] {

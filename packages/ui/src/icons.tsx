@@ -70,3 +70,13 @@ export function AgainIcon({ size = 40, color = colors.ink }: IconProps) {
     </Svg>
   );
 }
+
+/** A folded tick: this is my answer. */
+export function TickIcon({ size = 40, color = colors.ink }: IconProps) {
+  return (
+    <Svg {...box(size)}>
+      <Polygon points="2,13 6,9 10,13 10,21" fill={color} fillOpacity={0.75} />
+      <Polygon points="10,13 18,3 22,7 10,21" fill={color} />
+    </Svg>
+  );
+}

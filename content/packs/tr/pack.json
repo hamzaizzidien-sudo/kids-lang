@@ -2,6 +2,7 @@
   "lang": "tr",
   "variety": "tr-TR",
   "name": "Türkçe",
+  "nameIn": { "en-GB": "Turkish" },
   "nameAudio": "audio/tr/chatterbox_name.mp3",
   "direction": "ltr",
   "lexemes": {

@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "bird"
   },
+  "intro": { "en-GB": "Look! A bird!" },
   "art": "art/placeholder_animal.bird.svg",
   "sfx": "audio/sfx/animal.bird.mp3",
   "tags": ["animal"]

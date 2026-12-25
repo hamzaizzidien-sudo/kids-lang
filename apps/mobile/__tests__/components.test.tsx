@@ -115,9 +115,16 @@ describe("new activities", () => {
   it("Who said it? hands over both chatterboxes and reports the one picked", async () => {
     const onPick = jest.fn();
     const boxes = new Map();
-    await render(<WhoSaidIt {...common} state={show("whoSaidIt")} boxes={boxes} onPick={onPick} />);
+    const onHear = jest.fn();
+    const state = show("whoSaidIt");
+    await render(<WhoSaidIt {...common} {...{ state, boxes, onHear, onPick }} />);
     expect([...boxes.keys()].sort()).toEqual(["left", "right"]);
+    // Listening again, however often, is never an answer.
     await fireEvent.press(screen.getByTestId("box-right"));
+    await fireEvent.press(screen.getByTestId("box-right"));
+    expect(onHear).toHaveBeenCalledTimes(2);
+    expect(onPick).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("pick-right"));
     expect(onPick).toHaveBeenCalledWith("right");
   });
 

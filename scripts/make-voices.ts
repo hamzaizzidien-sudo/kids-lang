@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { loadContent } from "@kids-lang/content-schema/node";
-import { LINES, lineFile } from "../apps/mobile/src/lib/lines";
+import { lineFile, linesFor } from "../apps/mobile/src/lib/lines";
 
 interface Voice {
   voice: string;
@@ -53,26 +53,26 @@ const speech = (ref: string, text: string, lang: string, { voice, style }: Voice
   silence: "-45dB",
 });
 
-const clips: Clip[] = [];
+const recordings: Clip[] = [];
 for (const pack of bundle.packs) {
   const voice = voices.chatterbox[pack.lang];
   if (!voice) throw new Error(`content/voices.json has no chatterbox voice for "${pack.lang}"`);
   if (pack.nameAudio && pack.name) {
-    clips.push(speech(pack.nameAudio, pack.name, pack.lang, voice));
+    recordings.push(speech(pack.nameAudio, pack.name, pack.lang, voice));
   }
   for (const { text, audio } of Object.values(pack.lexemes)) {
-    if (audio.chatterbox) clips.push(speech(audio.chatterbox, text, pack.lang, voice));
+    if (audio.chatterbox) recordings.push(speech(audio.chatterbox, text, pack.lang, voice));
   }
 }
-for (const [who, lines] of Object.entries(LINES)) {
+for (const [who, lines] of Object.entries(linesFor(bundle.concepts, bundle.packs))) {
   for (const line of lines)
-    clips.push(speech(lineFile(line, who), line, "en", voices.characters[who]!));
+    recordings.push(speech(lineFile(line, who), line, "en", voices.characters[who]!));
 }
 for (const [name, { prompt, seconds }] of Object.entries({
   ...voices.effects,
   ...voices.sounds,
 })) {
-  clips.push({
+  recordings.push({
     ref: `audio/sfx/${name}.mp3`,
     path: "sound-generation?output_format=mp3_44100_128",
     body: { text: prompt, duration_seconds: seconds, prompt_influence: 0.5 },
@@ -83,6 +83,8 @@ for (const [name, { prompt, seconds }] of Object.entries({
   });
 }
 
+// Two lists can share a line, such as "Yes!".
+const clips = [...new Map(recordings.map((c) => [c.ref, c])).values()];
 const again = process.argv.slice(2);
 const todo = clips.filter(
   ({ ref }) =>

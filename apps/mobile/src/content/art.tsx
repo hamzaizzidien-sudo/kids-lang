@@ -41,6 +41,9 @@ export function conceptOf(conceptId: string) {
 /** The word in the grown-up's own language, e.g. "cat". */
 export const meaningOf = (conceptId: string) => conceptOf(conceptId).gloss[UI_LANGUAGE] ?? "";
 
+/** How a child meets it in their own language, e.g. "Look! A cat!". */
+export const introOf = (conceptId: string) => conceptOf(conceptId).intro[UI_LANGUAGE] ?? "";
+
 /** Folded paper, drawn flat, or just its shadow. */
 export function PaperArt({
   facets,

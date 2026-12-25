@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "horse"
   },
+  "intro": { "en-GB": "Look! A horse!" },
   "art": "art/placeholder_animal.horse.svg",
   "sfx": "audio/sfx/animal.horse.mp3",
   "tags": ["animal"]

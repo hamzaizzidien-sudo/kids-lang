@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "goodbye"
   },
+  "intro": { "en-GB": "Goodbye!" },
   "kind": "saying",
   "art": "art/placeholder_greeting.goodbye.svg",
   "tags": ["greeting"]

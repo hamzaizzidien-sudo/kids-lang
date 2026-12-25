@@ -16,7 +16,7 @@ describe("words on screen", () => {
       [...code.matchAll(/\bt\(\s*"([a-z]+\.[A-Za-z]+)"/g)].map((m) => m[1]!),
     );
     expect(keys.length).toBeGreaterThan(20);
-    const spoken = ["meet", "listenTap", "dragMatch", "sayIt", "paperPairs", "hideAndSeek"];
+    const spoken = ["listenTap", "dragMatch", "sayIt", "paperPairs", "hideAndSeek"];
     const more = ["whoSaidIt", "whatsMissing", "shadowMatch"];
     keys.push(
       ...[...spoken, ...more].map((k) => `lesson.${k}`),

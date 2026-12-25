@@ -237,6 +237,7 @@ describe("schemas", () => {
   it("accepts a new language as data only", () => {
     const de = {
       lang: "de",
+      nameIn: { "en-GB": "Test" },
       direction: "ltr",
       lexemes: { "animal.cat": { text: "Katze", audio: {}, review: { status: "draft" } } },
     };

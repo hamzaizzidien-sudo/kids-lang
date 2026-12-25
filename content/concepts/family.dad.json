@@ -3,6 +3,7 @@
   "gloss": {
     "en-GB": "dad"
   },
+  "intro": { "en-GB": "Look! It's Dad!" },
   "art": "art/placeholder_family.dad.svg",
   "tags": ["family"]
 }

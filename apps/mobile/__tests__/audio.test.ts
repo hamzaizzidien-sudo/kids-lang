@@ -1,8 +1,10 @@
 import { createAudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
-import { audioAssets, manifest, packs } from "../src/content";
+import { audioAssets, concepts, manifest, packs } from "../src/content";
 import { audio, lineRef } from "../src/lib/audio";
-import { LINES, lineFile } from "../src/lib/lines";
+import { lineFile, linesFor } from "../src/lib/lines";
+
+const LINES = linesFor(concepts.values(), packs.values());
 
 describe("recordings", () => {
   it("has every line in the voice of the character who says it", () => {
