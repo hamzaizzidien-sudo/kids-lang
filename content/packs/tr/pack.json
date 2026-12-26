@@ -2,7 +2,9 @@
   "lang": "tr",
   "variety": "tr-TR",
   "name": "Türkçe",
-  "nameIn": { "en-GB": "Turkish" },
+  "nameIn": {
+    "en-GB": "Turkish"
+  },
   "nameAudio": "audio/tr/chatterbox_name.mp3",
   "direction": "ltr",
   "lexemes": {
@@ -271,6 +273,96 @@
       "text": "kurbağa",
       "audio": {
         "chatterbox": "audio/tr/chatterbox_animal.frog.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.apple": {
+      "text": "elma",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.apple.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.bread": {
+      "text": "ekmek",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.bread.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.milk": {
+      "text": "süt",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.milk.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.banana": {
+      "text": "muz",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.banana.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.water": {
+      "text": "su",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.water.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.egg": {
+      "text": "yumurta",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.egg.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.cheese": {
+      "text": "peynir",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.cheese.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.strawberry": {
+      "text": "çilek",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.strawberry.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.carrot": {
+      "text": "havuç",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.carrot.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.cake": {
+      "text": "pasta",
+      "audio": {
+        "chatterbox": "audio/tr/chatterbox_food.cake.mp3"
       },
       "review": {
         "status": "draft"

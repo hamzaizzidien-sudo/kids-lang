@@ -2,7 +2,9 @@
   "lang": "fr",
   "variety": "fr-FR",
   "name": "Français",
-  "nameIn": { "en-GB": "French" },
+  "nameIn": {
+    "en-GB": "French"
+  },
   "nameAudio": "audio/fr/chatterbox_name.mp3",
   "direction": "ltr",
   "lexemes": {
@@ -311,6 +313,116 @@
       "gender": "f",
       "audio": {
         "chatterbox": "audio/fr/chatterbox_animal.frog.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.apple": {
+      "text": "pomme",
+      "article": "la",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.apple.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.bread": {
+      "text": "pain",
+      "article": "le",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.bread.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.milk": {
+      "text": "lait",
+      "article": "le",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.milk.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.banana": {
+      "text": "banane",
+      "article": "la",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.banana.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.water": {
+      "text": "eau",
+      "article": "l'",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.water.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.egg": {
+      "text": "œuf",
+      "article": "l'",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.egg.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.cheese": {
+      "text": "fromage",
+      "article": "le",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.cheese.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.strawberry": {
+      "text": "fraise",
+      "article": "la",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.strawberry.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.carrot": {
+      "text": "carotte",
+      "article": "la",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.carrot.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.cake": {
+      "text": "gâteau",
+      "article": "le",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/fr/chatterbox_food.cake.mp3"
       },
       "review": {
         "status": "draft"

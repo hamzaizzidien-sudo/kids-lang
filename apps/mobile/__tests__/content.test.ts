@@ -47,9 +47,14 @@ describe("bundled content", () => {
     expect(wordsBefore(SMOOTH_FOLD)).toEqual([]);
   });
 
-  it("runs the course in order: Hello, Family, then Animals", () => {
-    expect(COURSE).toHaveLength(24);
-    expect([0, 8, 16].map((i) => COURSE[i])).toEqual(["hello-1-1", "family-1-1", "animals-1-1"]);
+  it("runs the course in order: Hello, Family, Animals, then Food", () => {
+    expect(COURSE).toHaveLength(32);
+    expect([0, 8, 16, 24].map((i) => COURSE[i])).toEqual([
+      "hello-1-1",
+      "family-1-1",
+      "animals-1-1",
+      "food-1-1",
+    ]);
   });
 
   // Acceptance: every lesson can be built in any language by switching only the pack.

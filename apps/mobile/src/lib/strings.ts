@@ -30,7 +30,7 @@ export const enGB = {
     finish: "Finish",
     listenTap: "Can you find…",
     shadowMatch: "Whose shadow is this? Find…",
-    hideAndSeek: "Somebody is hiding! Where is…",
+    hideAndSeek: "Let's play hide and seek! Where is…",
     whoSaidIt: "Listen! Which one matches the picture?",
     whoSaidItPick: "Tap one to hear it again. Then tap the tick under the right one!",
     whatsMissingLook: "Look carefully! One is folding away.",

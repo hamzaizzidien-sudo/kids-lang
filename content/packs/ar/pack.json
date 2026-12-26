@@ -2,7 +2,9 @@
   "lang": "ar",
   "variety": "ar-MSA",
   "name": "العَرَبِيَّة",
-  "nameIn": { "en-GB": "Arabic" },
+  "nameIn": {
+    "en-GB": "Arabic"
+  },
   "nameAudio": "audio/ar/chatterbox_name.mp3",
   "direction": "rtl",
   "lexemes": {
@@ -322,6 +324,116 @@
       "gender": "m",
       "audio": {
         "chatterbox": "audio/ar/chatterbox_animal.frog.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.apple": {
+      "text": "تُفَّاحَة",
+      "transliteration": "tuffaha",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.apple.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.bread": {
+      "text": "خُبْز",
+      "transliteration": "khubz",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.bread.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.milk": {
+      "text": "حَلِيب",
+      "transliteration": "halib",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.milk.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.banana": {
+      "text": "مَوْزَة",
+      "transliteration": "mawza",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.banana.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.water": {
+      "text": "مَاء",
+      "transliteration": "ma'",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.water.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.egg": {
+      "text": "بَيْضَة",
+      "transliteration": "bayda",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.egg.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.cheese": {
+      "text": "جُبْن",
+      "transliteration": "jubn",
+      "gender": "m",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.cheese.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.strawberry": {
+      "text": "فَرَاوِلَة",
+      "transliteration": "farawila",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.strawberry.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.carrot": {
+      "text": "جَزَرَة",
+      "transliteration": "jazara",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.carrot.mp3"
+      },
+      "review": {
+        "status": "draft"
+      }
+    },
+    "food.cake": {
+      "text": "كَعْكَة",
+      "transliteration": "ka'ka",
+      "gender": "f",
+      "audio": {
+        "chatterbox": "audio/ar/chatterbox_food.cake.mp3"
       },
       "review": {
         "status": "draft"

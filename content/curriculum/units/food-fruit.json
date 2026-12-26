@@ -5,6 +5,32 @@
   "title": "unit.food-fruit.title",
   "theme": "food-fruit",
   "worldArt": "art/placeholder_world.food-fruit.svg",
-  "lessons": [],
-  "ageBands": ["3-5"]
+  "lessons": [
+    {
+      "id": "food-1-1"
+    },
+    {
+      "id": "food-1-2"
+    },
+    {
+      "id": "food-1-3"
+    },
+    {
+      "id": "food-1-4"
+    },
+    {
+      "id": "food-1-5"
+    },
+    {
+      "id": "food-1-6"
+    },
+    {
+      "id": "food-1-7"
+    },
+    {
+      "id": "food-1-8"
+    }
+  ],
+  "ageBands": ["3-5"],
+  "models": ["art/placeholder_model.ice-cream.svg"]
 }
