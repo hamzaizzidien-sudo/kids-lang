@@ -1,0 +1,158 @@
+{
+  "id": "opening",
+  "when": "opening",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.opening.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_opening-1.json",
+      "line": {
+        "en-GB": "This is the paper land. Everything here is folded: the trees, the houses, even us!"
+      },
+      "sounds": [
+        {
+          "name": "unfold",
+          "at": 0.42
+        },
+        {
+          "name": "unfold",
+          "at": 2.1
+        }
+      ],
+      "cast": [
+        {
+          "who": "guide",
+          "mood": "wave",
+          "x": 15,
+          "y": 97,
+          "size": 21,
+          "after": 3.6
+        },
+        {
+          "who": "cheerleader",
+          "mood": "celebrating",
+          "x": 38,
+          "y": 98,
+          "size": 20,
+          "after": 3.9
+        },
+        {
+          "who": "silly",
+          "mood": "wave",
+          "x": 62,
+          "y": 98,
+          "size": 21,
+          "after": 4.2
+        },
+        {
+          "who": "calm",
+          "mood": "wave",
+          "x": 85,
+          "y": 97,
+          "size": 20,
+          "after": 4.5
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_opening-2.json",
+      "line": {
+        "en-GB": "One windy day, Scrunch came rolling by. Scrunch! Scrunch! Scrunch!"
+      },
+      "sounds": [
+        {
+          "name": "crumple",
+          "at": 0.65
+        },
+        {
+          "name": "flap",
+          "at": 4.14
+        },
+        {
+          "name": "flap",
+          "at": 4.86
+        },
+        {
+          "name": "flap",
+          "at": 5.6
+        },
+        {
+          "name": "crumple",
+          "at": 5.99
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_opening-3.json",
+      "line": {
+        "en-GB": "Oh dear! Now everything is flat."
+      },
+      "sounds": [
+        {
+          "name": "crumple",
+          "at": 0.5
+        }
+      ],
+      "cast": [
+        {
+          "who": "guide",
+          "mood": "oops",
+          "x": 20,
+          "y": 97,
+          "size": 21,
+          "after": 0
+        },
+        {
+          "who": "silly",
+          "mood": "thinking",
+          "x": 42,
+          "y": 98,
+          "size": 21,
+          "after": 0.2
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_opening-4.json",
+      "line": {
+        "en-GB": "But words can fold it back up. Every word you learn helps. Will you help us?"
+      },
+      "sounds": [
+        {
+          "name": "unfold",
+          "at": 1.35
+        },
+        {
+          "name": "unfold",
+          "at": 2.7
+        },
+        {
+          "name": "unfold",
+          "at": 4.05
+        },
+        {
+          "name": "star",
+          "at": 4.65
+        }
+      ],
+      "cast": [
+        {
+          "who": "cheerleader",
+          "mood": "celebrating",
+          "x": 20,
+          "y": 98,
+          "size": 20,
+          "after": 4.4
+        },
+        {
+          "who": "guide",
+          "mood": "wave",
+          "x": 60,
+          "y": 98,
+          "size": 21,
+          "after": 4.7
+        }
+      ]
+    }
+  ]
+}

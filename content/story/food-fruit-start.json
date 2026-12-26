@@ -1,0 +1,49 @@
+{
+  "id": "food-fruit-start",
+  "when": "start",
+  "unitId": "food-fruit",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.food-fruit-start.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_food-fruit-start-1.json",
+      "line": {
+        "en-GB": "It's picnic time, under the apple tree. Yum!"
+      },
+      "sounds": [
+        {
+          "name": "bounce",
+          "at": 0.4
+        },
+        {
+          "name": "bounce",
+          "at": 1.45
+        },
+        {
+          "name": "bounce",
+          "at": 2.5
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_food-fruit-start-2.json",
+      "line": {
+        "en-GB": "Uh-oh! The picnic is stuck to Scrunch, and he's rolling away with it!"
+      },
+      "sounds": [
+        {
+          "name": "crumple",
+          "at": 0.36
+        },
+        {
+          "name": "bounce",
+          "at": 2.16
+        },
+        {
+          "name": "crumple",
+          "at": 3.84
+        }
+      ]
+    }
+  ]
+}

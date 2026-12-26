@@ -1,0 +1,59 @@
+{
+  "id": "food-fruit-end",
+  "when": "end",
+  "unitId": "food-fruit",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.food-fruit-end.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_food-fruit-end-1.json",
+      "line": {
+        "en-GB": "Thanks to your words, the picnic is back!"
+      },
+      "sounds": [
+        {
+          "name": "bounce",
+          "at": 0.7
+        },
+        {
+          "name": "bounce",
+          "at": 1.75
+        },
+        {
+          "name": "bounce",
+          "at": 2.8
+        },
+        {
+          "name": "star",
+          "at": 3.0
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_food-fruit-end-2.json",
+      "line": {
+        "en-GB": "There was one last piece, and Scrunch gave it to his friends. It was the..."
+      },
+      "word": "food.cake",
+      "sounds": [
+        {
+          "name": "match",
+          "at": 3.0
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_food-fruit-end-3.json",
+      "line": {
+        "en-GB": "How kind! I think Scrunch is going to be our friend."
+      },
+      "sounds": [
+        {
+          "name": "hooray",
+          "at": 0.1
+        }
+      ],
+      "loop": true
+    }
+  ]
+}

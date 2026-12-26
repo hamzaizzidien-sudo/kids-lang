@@ -1,0 +1,55 @@
+{
+  "id": "animals-end",
+  "when": "end",
+  "unitId": "animals",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.animals-end.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_animals-end-1.json",
+      "line": {
+        "en-GB": "Your words built the barn again! Welcome home, animals!"
+      },
+      "sounds": [
+        {
+          "name": "unfold",
+          "at": 0.44
+        },
+        {
+          "name": "star",
+          "at": 1.54
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_animals-end-2.json",
+      "line": {
+        "en-GB": "Then somebody soft jumped on top of Scrunch. It was the..."
+      },
+      "word": "animal.cat",
+      "sounds": [
+        {
+          "name": "steps",
+          "at": 0.3
+        },
+        {
+          "name": "bounce",
+          "at": 1.92
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_animals-end-3.json",
+      "line": {
+        "en-GB": "It tickled! And Scrunch laughed, and laughed, and laughed!"
+      },
+      "sounds": [
+        {
+          "name": "giggle",
+          "at": 1.2
+        }
+      ],
+      "loop": true
+    }
+  ]
+}

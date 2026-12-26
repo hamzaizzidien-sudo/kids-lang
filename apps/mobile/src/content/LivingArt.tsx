@@ -1,4 +1,4 @@
-import { valueAt, type ScenePart } from "@kids-lang/content-schema";
+import { valueAt, type Scene, type ScenePart } from "@kids-lang/content-schema";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -22,31 +22,51 @@ import { concepts, paperArt, paperScenes } from "./index";
 export function LivingArt({ conceptId, size }: { conceptId: string; size: number }) {
   const { art, gloss } = concepts.get(conceptId)!;
   const scene = paperScenes[art];
-  const still = scene?.still ?? 0;
-  const seconds = scene?.seconds ?? 1;
+  const label = gloss[UI_LANGUAGE];
+  if (scene) return <MovingScene scene={scene} size={size} label={label} from={scene.still} loop />;
+  return (
+    <View accessibilityLabel={label} style={{ width: size, height: size }}>
+      <Facets facets={(paperArt[art] ?? []).map((f) => [f.points, f.fill])} size={size} />
+    </View>
+  );
+}
+
+/** Plays a scene from a moment in it: round and round, or once, stopping on its last moment. */
+export function MovingScene({
+  scene,
+  size,
+  label,
+  from = 0,
+  loop = false,
+}: {
+  scene: Scene;
+  size: number;
+  label?: string;
+  from?: number;
+  loop?: boolean;
+}) {
   const reduce = useReducedMotion();
   const clock = useSharedValue(0);
   useEffect(() => {
     if (reduce) return;
     clock.value = 0;
-    const loop = { duration: seconds * 1000, easing: Easing.linear };
-    clock.value = withRepeat(withTiming(1, loop), -1);
-  }, [clock, reduce, seconds]);
-  const t = useDerivedValue(() => (clock.value + still) % 1);
+    const once = withTiming(1, { duration: scene.seconds * 1000, easing: Easing.linear });
+    clock.value = loop ? withRepeat(once, -1) : once;
+  }, [clock, loop, reduce, scene]);
+  const still = scene.still;
+  const t = useDerivedValue(() => {
+    if (reduce) return still;
+    return loop ? (clock.value + from) % 1 : clock.value;
+  });
 
-  const place = scene?.backdrop.length;
   return (
     <View
-      accessibilityLabel={gloss[UI_LANGUAGE]}
-      style={[{ width: size, height: size }, place ? styles.window : undefined]}
+      accessibilityLabel={label}
+      style={[{ width: size, height: size }, scene.backdrop.length ? styles.window : undefined]}
     >
-      {scene ? (
-        [...scene.backdrop, ...scene.parts].map((part, i) => (
-          <Piece key={i} part={part} size={size} t={t} />
-        ))
-      ) : (
-        <Facets facets={(paperArt[art] ?? []).map((f) => [f.points, f.fill])} size={size} />
-      )}
+      {[...scene.backdrop, ...scene.parts].map((part, i) => (
+        <Piece key={i} part={part} size={size} t={t} />
+      ))}
     </View>
   );
 }
@@ -88,6 +108,7 @@ function MovingPiece({
       { translateY: valueAt(move?.y, t.value, 0) * unit },
       { rotate: `${valueAt(move?.r, t.value, 0)}deg` },
       { scale: valueAt(move?.s, t.value, 1) },
+      { scaleY: valueAt(move?.h, t.value, 1) },
     ],
   }));
   const origin = { transformOrigin: [pivot[0] * unit, pivot[1] * unit, 0] };

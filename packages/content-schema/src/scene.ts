@@ -18,6 +18,8 @@ const Move = z.strictObject({
   /** Degrees, clockwise, about the pivot. */
   r: Track.optional(),
   s: Track.optional(),
+  /** How tall it stands: 1 is upright, near 0 is folded flat on to its pivot. */
+  h: Track.optional(),
   /** Opacity. */
   o: Track.optional(),
 });
@@ -80,13 +82,16 @@ export function stillOf(scene: Scene): Array<{ points: string; fill: string }> {
     const [px, py] = part.pivot ?? [50, 50];
     const turn = (at("r", 0) * Math.PI) / 180;
     const [cos, sin] = [Math.cos(turn) * at("s", 1), Math.sin(turn) * at("s", 1)];
-    const x = px + at("x", 0) - cos * px + sin * py;
-    const y = py + at("y", 0) - sin * px - cos * py;
+    const h = at("h", 1);
+    const [x, y] = [
+      px + at("x", 0) - cos * px + sin * h * py,
+      py + at("y", 0) - sin * px - cos * h * py,
+    ];
     const m: Matrix = [
       a * cos + c * sin,
       b * cos + d * sin,
-      c * cos - a * sin,
-      d * cos - b * sin,
+      (c * cos - a * sin) * h,
+      (d * cos - b * sin) * h,
       a * x + c * y + e,
       b * x + d * y + f,
     ];

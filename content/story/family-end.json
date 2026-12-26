@@ -1,0 +1,44 @@
+{
+  "id": "family-end",
+  "when": "end",
+  "unitId": "family",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.family-end.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_family-end-1.json",
+      "line": {
+        "en-GB": "Hooray! The house is standing up again, and everyone is home!"
+      },
+      "sounds": [
+        {
+          "name": "unfold",
+          "at": 0.44
+        },
+        {
+          "name": "star",
+          "at": 1.54
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_family-end-2.json",
+      "line": {
+        "en-GB": "Scrunch peeped in at the window. He saw a great big..."
+      },
+      "word": "family.cuddle"
+    },
+    {
+      "art": "art/story/placeholder_family-end-3.json",
+      "line": {
+        "en-GB": "I think Scrunch would like a cuddle too."
+      },
+      "sounds": [
+        {
+          "name": "match",
+          "at": 1.9
+        }
+      ]
+    }
+  ]
+}

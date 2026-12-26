@@ -9,3 +9,4 @@ export * from "./games";
 export * from "./rewards";
 export * from "./album";
 export * from "./voice";
+export * from "./story";

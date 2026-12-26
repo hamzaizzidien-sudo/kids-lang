@@ -1,0 +1,66 @@
+{
+  "id": "hello-goodbye-end",
+  "when": "end",
+  "unitId": "hello-goodbye",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.hello-goodbye-end.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_hello-goodbye-end-1.json",
+      "line": {
+        "en-GB": "You did it! Your words folded the gate back up!"
+      },
+      "sounds": [
+        {
+          "name": "unfold",
+          "at": 0.5
+        },
+        {
+          "name": "star",
+          "at": 1.4
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_hello-goodbye-end-2.json",
+      "line": {
+        "en-GB": "Look, Scrunch came back. And very, very quietly, he said..."
+      },
+      "word": "greeting.hello",
+      "sounds": [
+        {
+          "name": "crumple",
+          "at": 0.24
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_hello-goodbye-end-3.json",
+      "line": {
+        "en-GB": "Then he rolled home to Windy Hill. Let's make a paper chain, all the way to his door!"
+      },
+      "sounds": [
+        {
+          "name": "crumple",
+          "at": 0.32
+        },
+        {
+          "name": "link",
+          "at": 3.6
+        },
+        {
+          "name": "link",
+          "at": 4.64
+        },
+        {
+          "name": "link",
+          "at": 5.68
+        },
+        {
+          "name": "link",
+          "at": 6.72
+        }
+      ]
+    }
+  ]
+}

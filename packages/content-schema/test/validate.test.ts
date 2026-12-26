@@ -57,6 +57,25 @@ describe("seed content", () => {
     expect(rules(seed(), { allowDraft: false })).toContain("not-approved");
   });
 
+  it("only tells a story with words the child has met, and pictures that exist", () => {
+    const b = seed();
+    const story = b.stories!.find((x) => x.id === "animals-start")!;
+    story.pages[0]!.word = "family.cuddle";
+    expect(rules(b)).toEqual([]);
+    story.pages[0]!.word = "animal.cat";
+    expect(rules(b)).toEqual(["word-too-soon"]);
+    story.pages[0]!.word = undefined;
+    story.unitId = "nowhere";
+    story.pages[0]!.sounds = [{ name: "silence", at: 0 }];
+    const assetExists = (ref: string) => !ref.includes("silence") && ref !== story.pages[1]!.art;
+    const found = validateContent(b, { allowDraft: true, assetExists }).map((i) => i.rule);
+    expect(found.filter((r) => r !== "not-approved")).toEqual([
+      "missing-unit",
+      "missing-asset",
+      "missing-asset",
+    ]);
+  });
+
   it("won't ship a language until someone has decided who introduces its words", () => {
     const undecided = seed();
     for (const pack of undecided.packs) delete pack.introducedBy;
@@ -98,6 +117,7 @@ describe("validation rules", () => {
 
   it("catches missing audio for a speaking character", () => {
     const b = seed();
+    b.stories = [];
     delete pack(b, "es").lexemes["animal.cat"]!.audio.chatterbox;
     expect(rules(b)).toEqual(["missing-audio"]);
   });

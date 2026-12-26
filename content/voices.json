@@ -150,6 +150,16 @@
       "prompt": "One single tap on a small high pitched toy tambourine drum, short, cheerful, dry, no music",
       "seconds": 0.5,
       "peak": -5
+    },
+    "crumple": {
+      "prompt": "A ball of crumpled paper rolling along the ground, soft crinkling scrunching, playful, close up, dry, no music",
+      "seconds": 1.4,
+      "peak": -9
+    },
+    "giggle": {
+      "prompt": "Cute small cartoon creature giggling happily because it is being tickled, warm, funny, children's story, no music",
+      "seconds": 2.2,
+      "peak": -7
     }
   },
   "sounds": {
