@@ -264,6 +264,7 @@ interface CharacterController {
 ## 8. Privacy and child safety (build these constraints in now)
 
 - There are no child accounts. Later, a parent account owns child *profiles*, each with a nickname, avatar and age band only.
+- **Moving players** (`app/parent/move.tsx`, rules in `apps/mobile/src/lib/movePlayers.ts`): until there are accounts, a grown-up copies every player as one code and pastes it on another device. The app sends nothing itself. Bringing players in never loses progress: the further one is kept, or both.
 - Collect learning progress only: no location, contacts, advertising ID, photos or real names.
 - "Say it!" audio never leaves the device. There is only ever one recording: it's played back once and deleted, also when the child leaves or the app was closed part-way (`recording.ts`).
 - **Only a grown-up turns the microphone on** (`app/parent/microphone.tsx`, offered when a player is added, and by a button in `sayIt` while it's off). They try it there, so they know it works. A child is never shown the phone's permission prompt.

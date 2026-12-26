@@ -252,6 +252,23 @@ export const enGB = {
     micQuiet: "I didn't hear anything. Try again, a little closer.",
     micDone: "Done",
     micTurnOff: "Turn it off",
+    move: "Move players to another device",
+    moveHere: "Bring players from another device",
+    moveWhat:
+      "This copies nicknames, progress, stickers and stars. The players stay on this device too, and each device carries on by itself after that.",
+    moveFrom: "From this device",
+    moveFromHow: "Copy the code, send it to yourself, then open this page on the other device.",
+    moveCopy: "Copy the code",
+    moveCopied:
+      "Copied. Now paste it into a message to yourself. If nothing pastes, tap the code below, select it all and copy it.",
+    moveNotCopied: "It couldn't be copied for you. Tap the code below, select it all and copy it.",
+    moveTo: "To this device",
+    movePaste: "Paste the code here",
+    moveBring: "Add the players",
+    moveBad: "That isn't the whole code. Copy it again, from KIDS to the last full stop.",
+    moveNewer: "That code is from a newer version of the app. Update this one, then try again.",
+    moveDone:
+      "Done. New players: {{added}}. Moved on to newer progress: {{updated}}. Already up to date: {{same}}.",
     captionsHint: "Shows what the characters say, so a grown-up can read along and help.",
   },
 };
