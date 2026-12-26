@@ -59,7 +59,7 @@ import { DragMatch, ListenTap, SayIt, type Speaking } from "../../lesson/exercis
 import { FittedWord } from "../../lesson/Word";
 import { audio, lineRef } from "../../lib/audio";
 import { UI_LANGUAGE } from "../../lib/i18n";
-import { inLanguage, lineFile, linesFor } from "../../lib/lines";
+import { inLanguage, introLines, introducer, lineFile, linesFor } from "../../lib/lines";
 import { Fit } from "../../lib/Fit";
 import { Screen } from "../../lib/Screen";
 import { learningFor, useActiveProfile, useApp } from "../../lib/store";
@@ -151,8 +151,11 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   useEffect(() => {
     alive.current = true;
     audio.registerPack(pack, speechLocale(pack));
+    const intros = Object.entries(introLines(concepts.values(), [pack])).flatMap(([who, lines]) =>
+      lines.map((line) => lineFile(line, who)),
+    );
     void audio
-      .preload([...session.exercises.flatMap(clipsFor), ...lessonLines])
+      .preload([...session.exercises.flatMap(clipsFor), ...lessonLines, ...intros])
       .then(() => alive.current && setReady(true));
     return () => {
       alive.current = false;
@@ -182,6 +185,15 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
         if (!current()) return;
         setCaption(line);
         await n?.talk(speak(line, v.host));
+      };
+      /** Introduces a word, in whichever voice was chosen for this language. */
+      const introduce = async (line: string) => {
+        const who = introducer(pack);
+        if (who === "guide") return sayLine(line);
+        if (!current()) return;
+        setCaption(line);
+        n?.setMood("listening");
+        await chatterbox.current?.say(speak(line, who));
       };
       const say = (key: string) => sayLine(t(`lesson.${key}`));
       const words = async () => {
@@ -214,8 +226,8 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
           break;
         case "meet":
           // The child's own language first, so the new word has something to mean.
-          await sayLine(introOf(v.prompt.conceptId));
-          await sayLine(inLanguage(pack, UI_LANGUAGE));
+          await introduce(introOf(v.prompt.conceptId));
+          await introduce(inLanguage(pack, UI_LANGUAGE));
           await words();
           await wait(400);
           await words();

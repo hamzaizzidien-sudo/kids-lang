@@ -2,7 +2,7 @@ import { createAudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
 import { audioAssets, concepts, manifest, packs } from "../src/content";
 import { audio, lineRef } from "../src/lib/audio";
-import { lineFile, linesFor } from "../src/lib/lines";
+import { introLines, introducer, lineFile, linesFor } from "../src/lib/lines";
 import { BADGES } from "../src/rewards/badges";
 
 const LINES = linesFor(concepts.values(), packs.values(), BADGES);
@@ -13,6 +13,16 @@ describe("recordings", () => {
       lines.map((line) => lineFile(line, who)),
     );
     expect(wanted.length).toBeGreaterThan(30);
+    expect(wanted.filter((ref) => !(ref in audioAssets))).toEqual([]);
+  });
+
+  it("has every introduction, in the voice chosen for that language", () => {
+    expect(introducer(packs.get("tr")!)).toBe("chatterbox-tr");
+    // Nilo, until someone has listened and decided.
+    expect(introducer({ ...packs.get("tr")!, introducedBy: undefined })).toBe("guide");
+    const intros = Object.entries(introLines(concepts.values(), packs.values()));
+    const wanted = intros.flatMap(([who, lines]) => lines.map((line) => lineFile(line, who)));
+    expect(wanted.length).toBeGreaterThan(40);
     expect(wanted.filter((ref) => !(ref in audioAssets))).toEqual([]);
   });
 

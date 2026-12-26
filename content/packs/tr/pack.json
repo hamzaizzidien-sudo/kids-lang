@@ -7,6 +7,7 @@
   },
   "nameAudio": "audio/tr/chatterbox_name.mp3",
   "direction": "ltr",
+  "introducedBy": "chatterbox",
   "lexemes": {
     "greeting.hello": {
       "text": "merhaba",

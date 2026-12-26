@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { loadContent } from "@kids-lang/content-schema/node";
-import { lineFile, linesFor } from "../apps/mobile/src/lib/lines";
+import { introLines, introducer, lineFile, linesFor } from "../apps/mobile/src/lib/lines";
 import { albumPages, badgesOn } from "../apps/mobile/src/rewards/pages";
 
 interface Voice {
@@ -66,6 +66,15 @@ for (const pack of bundle.packs) {
   }
   for (const { text, audio } of Object.values(pack.lexemes)) {
     if (audio.chatterbox) recordings.push(speech(audio.chatterbox, text, pack.lang, voice));
+  }
+}
+// Where the owner chose it, the chatterbox introduces its words in the child's own language too.
+const intros = introLines(bundle.concepts, bundle.packs);
+for (const pack of bundle.packs) {
+  const who = introducer(pack);
+  for (const line of intros[who] ?? []) {
+    const voice = { ...voices.chatterbox[pack.lang]!, style: "warm, friendly" };
+    recordings.push(speech(lineFile(line, who), line, "en", voice));
   }
 }
 const badges = badgesOn(albumPages(bundle.units, bundle.lessons));
