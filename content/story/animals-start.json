@@ -2,7 +2,7 @@
   "id": "animals-start",
   "when": "start",
   "unitId": "animals",
-  "teller": "explorer",
+  "teller": "silly",
   "cover": "art/story/placeholder_cover.animals-start.svg",
   "pages": [
     {
@@ -20,19 +20,19 @@
       "sounds": [
         {
           "name": "crumple",
-          "at": 0.9
+          "at": 0.97
         },
         {
           "name": "crumple",
-          "at": 2.7
+          "at": 2.92
         },
         {
           "name": "stack",
-          "at": 4.65
+          "at": 5.02
         },
         {
           "name": "flap",
-          "at": 4.95
+          "at": 5.35
         }
       ]
     }

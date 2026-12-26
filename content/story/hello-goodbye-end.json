@@ -2,7 +2,7 @@
   "id": "hello-goodbye-end",
   "when": "end",
   "unitId": "hello-goodbye",
-  "teller": "explorer",
+  "teller": "silly",
   "cover": "art/story/placeholder_cover.hello-goodbye-end.svg",
   "pages": [
     {
@@ -24,7 +24,7 @@
     {
       "art": "art/story/placeholder_hello-goodbye-end-2.json",
       "line": {
-        "en-GB": "Look, Scrunch came back. And very, very quietly, he said..."
+        "en-GB": "Look, Scrunch came back! And do you know what he said? He said..."
       },
       "word": "greeting.hello",
       "sounds": [

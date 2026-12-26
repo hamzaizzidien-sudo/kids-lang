@@ -2,7 +2,7 @@
   "id": "family-start",
   "when": "start",
   "unitId": "family",
-  "teller": "explorer",
+  "teller": "silly",
   "cover": "art/story/placeholder_cover.family-start.svg",
   "pages": [
     {
@@ -26,15 +26,15 @@
       "sounds": [
         {
           "name": "crumple",
-          "at": 0.21
+          "at": 0.22
         },
         {
           "name": "whoosh",
-          "at": 4.2
+          "at": 4.38
         },
         {
           "name": "flap",
-          "at": 4.62
+          "at": 4.82
         }
       ]
     }

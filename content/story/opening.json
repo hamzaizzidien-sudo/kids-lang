@@ -1,7 +1,7 @@
 {
   "id": "opening",
   "when": "opening",
-  "teller": "explorer",
+  "teller": "silly",
   "cover": "art/story/placeholder_cover.opening.svg",
   "pages": [
     {
@@ -37,7 +37,7 @@
           "after": 3.9
         },
         {
-          "who": "silly",
+          "who": "explorer",
           "mood": "wave",
           "x": 62,
           "y": 98,
@@ -66,19 +66,19 @@
         },
         {
           "name": "flap",
-          "at": 4.14
+          "at": 4.2
         },
         {
           "name": "flap",
-          "at": 4.86
+          "at": 4.98
         },
         {
           "name": "flap",
-          "at": 5.6
+          "at": 5.87
         },
         {
           "name": "crumple",
-          "at": 5.99
+          "at": 6.21
         }
       ]
     },
@@ -103,7 +103,7 @@
           "after": 0
         },
         {
-          "who": "silly",
+          "who": "explorer",
           "mood": "thinking",
           "x": 42,
           "y": 98,

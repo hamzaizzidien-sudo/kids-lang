@@ -27,6 +27,10 @@
       "style": "curious, excited"
     }
   },
+  "story": {
+    "style": "warm storyteller, playful",
+    "stability": 1
+  },
   "chatterbox": {
     "es": {
       "name": "Carola",

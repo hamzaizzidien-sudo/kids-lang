@@ -2,7 +2,7 @@
   "id": "animals-end",
   "when": "end",
   "unitId": "animals",
-  "teller": "explorer",
+  "teller": "silly",
   "cover": "art/story/placeholder_cover.animals-end.svg",
   "pages": [
     {
