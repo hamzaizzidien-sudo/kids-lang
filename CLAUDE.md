@@ -216,6 +216,7 @@ Voices and effects are AI-generated with ElevenLabs and bundled in the app. Noth
 - `content/voices.json` holds the cast. `apps/mobile/src/lib/lines.ts` builds every line each character says.
 - After adding words or lines: `pnpm make-voices` (records only what's missing), then `pnpm build-packs`. `pnpm make-voices es/animal.cat` records one again.
 - One voice at a time: a new clip cuts off the last. Effects play underneath and are quieter. A line with no recording falls back to the device's voice.
+- In a browser, all clips share a few players that the first tap unlocks (`clips.web.ts`). iPhones silence any player a tap hasn't started, so never make a new one per clip.
 - An animal's own sound (`sfx`) plays only when the child first meets it, so it never gives an answer away.
 - Every word stays `draft` until a native speaker has listened to it.
 

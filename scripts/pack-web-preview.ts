@@ -67,11 +67,14 @@ if (media) {
 }
 // The app asks for its recordings by web address. Here they come out of clips.json instead.
 const clips = fetch("clips.json").then((r) => r.json());
-const Player = window.Audio;
 const urls = {};
-window.Audio = function (src) {
-  return new Player(urls[String(src).split(/[?#]/)[0].split("/").pop()] ?? src);
-};
+const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "src");
+Object.defineProperty(HTMLMediaElement.prototype, "src", {
+  ...src,
+  set(to) {
+    src.set.call(this, urls[String(to).split(/[?#]/)[0].split("/").pop()] ?? to);
+  },
+});
 clips
   .then((all) => {
     for (const [name, data] of Object.entries(all)) {
