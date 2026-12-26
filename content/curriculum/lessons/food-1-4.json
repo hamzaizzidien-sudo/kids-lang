@@ -1,0 +1,8 @@
+{
+  "id": "food-1-4",
+  "unitId": "food-fruit",
+  "level": 1,
+  "kind": "new",
+  "teaches": ["food.water", "food.egg"],
+  "estimatedMinutes": 5
+}

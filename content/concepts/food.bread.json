@@ -1,0 +1,11 @@
+{
+  "id": "food.bread",
+  "gloss": {
+    "en-GB": "bread"
+  },
+  "intro": {
+    "en-GB": "Look! Some bread!"
+  },
+  "art": "art/placeholder_food.bread.json",
+  "tags": ["food"]
+}

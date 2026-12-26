@@ -290,7 +290,7 @@ interface CharacterController {
 - No streak loss is ever shown to a child.
 - **Words on screen** (`captions`, on by default, switched in the grown-ups' area) write out what is said, so an adult can help. Nothing may depend on the child reading. A word's meaning is held back while it would give the answer away.
 - **No emoji or icon glyphs.** Every picture is our own folded-paper art: polygons in `content/art`, or `packages/ui/src/icons.tsx`.
-- **Words are shown by moving pictures.** Each concept's art is a scene (`content/art/*.json`, schema in `packages/content-schema/src/scene.ts`): paper pieces with looping movements, drawn by `LivingArt`. A scene is data, so a new word needs no code. It must tell the word's story (goodbye is a friend walking away, not a wave), look different from others in its topic, and name its clearest moment (`still`), used for reduced motion, shadows and small pictures.
+- **Words are shown by moving pictures.** Each concept's art is a scene (`content/art/*.json`, schema in `packages/content-schema/src/scene.ts`): paper pieces with looping movements, drawn by `LivingArt`. A scene is data, so a new word needs no code. It must tell the word's story (goodbye is a friend walking away, not a wave), look different from others in its topic, look like itself all the way through (it may be one of the choices), and name its clearest moment (`still`), used for reduced motion, shadows and small pictures.
 - **Every screen fits a short phone.** Lesson content sits in `Fit`, which shrinks it rather than letting it overlap. Check at 389 × 688 and 360 × 592.
 - **The map is one sheet of paper** (`apps/mobile/src/map`): dashed and pale ahead of the child, creased, shaded and coloured behind. Origami lines are straight, so the path never curves.
 
@@ -304,7 +304,7 @@ interface CharacterController {
 - [ ] Seed content: unit **Animals**, with 8 concepts (cat, dog, fish, bird, rabbit, cow, duck, horse) and lexemes in es, fr, ar (MSA, with transliteration) and tr.
   - Mark all lexemes `draft`. Native speakers will review them later.
   - Placeholder TTS audio is fine in dev; label it as placeholder.
-- [ ] Add the 10 launch units as stubs: hello & goodbye, family, animals, food & fruit, body, toys, clothes, numbers 1–10, colours, feelings. (Level 1 of the first three is built.)
+- [ ] Add the 10 launch units as stubs: hello & goodbye, family, animals, food & fruit, body, toys, clothes, numbers 1–10, colours, feelings. (Level 1 of the first four is built.)
 
 ### Phase 2 (start once Phase 0 is green): Playable prototype
 - [ ] `engine`: session runner, the `listenTap`, `dragMatch` and `sayIt` templates, and spaced repetition. All unit-tested.
