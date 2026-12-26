@@ -214,6 +214,7 @@ All five characters are animals, so an otter must never appear to call itself a 
 
 Voices and effects are AI-generated with ElevenLabs and bundled in the app. Nothing is generated while a child plays, and only our own scripts are ever sent.
 - `content/voices.json` holds the cast. `apps/mobile/src/lib/lines.ts` builds every line each character says.
+- On trial: the Turkish chatterbox has Nilo's voice (Jofra). It was Ece (`xpL1ZDXV5e2JlFDz6T6P`). It's still the chatterbox that says the word on screen, never Nilo.
 - After adding words or lines: `pnpm make-voices` (records only what's missing), then `pnpm build-packs`. `pnpm make-voices es/animal.cat` records one again.
 - One voice at a time: a new clip cuts off the last. Effects play underneath and are quieter. A line with no recording falls back to the device's voice.
 - In a browser, all clips share a few players that the first tap unlocks (`clips.web.ts`). iPhones silence any player a tap hasn't started, so never make a new one per clip.
