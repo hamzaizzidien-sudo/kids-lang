@@ -49,10 +49,8 @@ describe("seed content", () => {
   it("is valid in dev (draft allowed) with every audio file present", () => {
     const issues = validateContentDir(CONTENT, { allowDraft: true });
     expect(hasErrors(issues)).toBe(false);
-    // What's still waiting for a person: words to listen to, and voices to choose.
-    expect(new Set(issues.map((i) => i.rule))).toEqual(
-      new Set(["not-approved", "voice-undecided"]),
-    );
+    // What's still waiting for a person: words to listen to.
+    expect(new Set(issues.map((i) => i.rule))).toEqual(new Set(["not-approved"]));
   });
 
   it("is not shippable until native speakers approve it", () => {
