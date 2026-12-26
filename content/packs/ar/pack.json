@@ -7,6 +7,7 @@
   },
   "nameAudio": "audio/ar/chatterbox_name.mp3",
   "direction": "rtl",
+  "introducedBy": "chatterbox",
   "lexemes": {
     "greeting.hello": {
       "text": "مَرْحَبًا",
