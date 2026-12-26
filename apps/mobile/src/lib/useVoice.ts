@@ -21,6 +21,8 @@ const OPTIONS: RecordingOptions = {
   isMeteringEnabled: true,
 };
 const CHECK_MS = 60;
+/** Even a silent room is louder than this. Anything less is a microphone that isn't working. */
+const DEAD = -150;
 
 export type Heard =
   | { kind: "heard"; uri: string }
@@ -78,19 +80,21 @@ export function useVoice() {
         return { kind: "off" };
       }
       onOpen();
-      const how = await new Promise<"heard" | "quiet" | "stopped">((resolve) => {
+      const how = await new Promise<Heard["kind"]>((resolve) => {
         let ear = newEar();
+        let alive = false;
         const start = Date.now();
         const finish = (result: "heard" | "quiet" | "stopped") => {
           clearInterval(timer);
           end.current = undefined;
           level.value = 0;
-          resolve(result);
+          resolve(result === "quiet" && !alive ? "off" : result);
         };
         const timer = setInterval(() => {
           const decibels = recorder.getStatus().metering ?? -160;
           const result = hear(ear, decibels, Date.now() - start);
           ear = result.ear;
+          alive ||= decibels > DEAD;
           level.value = result.level;
           if (result.says === "heard" || result.says === "quiet") finish(result.says);
         }, CHECK_MS);
@@ -100,7 +104,7 @@ export function useVoice() {
       const uri = await close();
       if (how === "heard" && uri) return { kind: "heard", uri };
       deleteRecording(uri);
-      return { kind: how === "stopped" ? how : "quiet" };
+      return { kind: how === "heard" ? "quiet" : how };
     };
     return {
       listen,

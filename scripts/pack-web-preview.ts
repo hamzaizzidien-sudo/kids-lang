@@ -54,6 +54,17 @@ body{overflow:hidden}
 ${js}
 };</script>
 <script>
+// Where the preview is shown, allowing the microphone turns this first call down and reloads the page.
+// Wait for the reload, so it isn't taken for a refusal.
+const media = navigator.mediaDevices;
+if (media) {
+  const ask = media.getUserMedia.bind(media);
+  media.getUserMedia = (wanted) =>
+    ask(wanted).catch(async (e) => {
+      if (e.name === "NotAllowedError") await new Promise((r) => setTimeout(r, 3000));
+      throw e;
+    });
+}
 // The app asks for its recordings by web address. Here they come out of clips.json instead.
 const clips = fetch("clips.json").then((r) => r.json());
 const Player = window.Audio;

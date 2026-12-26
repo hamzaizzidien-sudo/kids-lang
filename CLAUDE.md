@@ -162,7 +162,7 @@ A lesson goes: activities, a game, the sticker, then a celebration. The lesson i
 - **Fishing pond:** lower the hook to the fish carrying the picture, by dragging or tapping. 8 rounds. Fish wait for the hook.
 - **Night light:** move the lantern to light up what's hidden, then tap it. Nothing can be chosen before it has been seen. 6 rounds. Like Peekaboo, it never hides sayings.
 - **Paper garden:** press and hold a pot until its flower unfolds. Two taps do it too, and a pot keeps what it has grown.
-- **Photo safari:** press the camera when the picture is in the frame, or tap the picture. Whatever walks off comes round again. 8 photos.
+- **Photo safari:** each picture stops in the frame. Press the camera when the right one is there, or tap the picture. A press always takes a photo, and after a wrong one the next picture walks straight in, so quick presses get there too. The helping hand is on the camera. 8 photos.
 - **Marble run:** tip the ramps, then let the marble go. Tapping a picture tips the ramps towards it. 2 pictures at level 1, then 3 with a second ramp. It never starts pointing at the answer.
 - **Paper shop** and **Paper band** ask for a short list (`asks`, `stillAsked`): one word first, then two. The shop takes them in any order and always leaves something on the shelf; the band needs the right order, then plays the tune back. The list isn't repeated part-way unless the child slips or waits.
 - Waiting for later levels: Magic word (until speech can be recognised), Paper train (level 3 phrases) and Puppet show (level 5 sentences).
@@ -266,7 +266,7 @@ interface CharacterController {
 - There are no child accounts. Later, a parent account owns child *profiles*, each with a nickname, avatar and age band only.
 - Collect learning progress only: no location, contacts, advertising ID, photos or real names.
 - "Say it!" audio never leaves the device. There is only ever one recording: it's played back once and deleted, also when the child leaves or the app was closed part-way (`recording.ts`).
-- **Only a grown-up turns the microphone on** (`app/parent/microphone.tsx`, offered when a player is added). A child is never shown the phone's permission prompt.
+- **Only a grown-up turns the microphone on** (`app/parent/microphone.tsx`, offered when a player is added, and by a button in `sayIt` while it's off). They try it there, so they know it works. A child is never shown the phone's permission prompt.
 - No ads and no third-party analytics or crash SDKs that collect identifiers. If crash reporting is needed, propose a compliant option and ask first.
 - **Parent gate:** settings, external links, purchases and deletion sit behind an adult-only check. Build the component in Phase 2.
 - Target compliance: the UK Children's Code, UK GDPR, COPPA, Apple Kids Category, and Google Play Families.

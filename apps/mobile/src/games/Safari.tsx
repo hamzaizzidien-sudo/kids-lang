@@ -1,7 +1,7 @@
 import type { ConceptId } from "@kids-lang/content-schema";
 import { playRound } from "@kids-lang/engine";
 import { Wiggle, colors, radius, space } from "@kids-lang/ui";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   ZoomIn,
@@ -23,19 +23,24 @@ import { useWordGame, type GameProps } from "./useWordGame";
 
 const PHOTO = 34;
 const BUTTON = 96;
-/** Points a second. About 7 seconds from one side to the other. */
-const SPEED = 0.05;
+/** How long each picture poses in the frame, then how long they all take to walk on. */
+const POSE_MS = 2600;
+const WALK_MS = 800;
+/** A press just after a picture sets off still means that picture. */
+const LATE_MS = 350;
 const LEG = 0.3;
 
-/** How far along the path something is, coming round again once it has walked off. */
-function along(at: number, n: number, gap: number, count: number) {
+/** How many places from the frame a picture is: 0 is in it. Whatever walks off comes round again. */
+function placeOf(stop: number, n: number, count: number) {
   "worklet";
-  return (at * SPEED + n * gap) % (gap * count);
+  const half = count / 2;
+  return ((((stop + n + half) % count) + count) % count) - half;
 }
 
 /**
- * Pictures stroll by. Hear a word, and press the camera when that picture is in the frame, or tap
- * the picture. Whatever walks off comes round again, so there's no hurry.
+ * Pictures walk by, and each stops in the frame. Hear a word, and press the camera when that picture
+ * is there, or tap the picture. The camera always takes a photo, and pictures come round again, so
+ * there's no hurry.
  */
 export function Safari(props: GameProps) {
   const play = useWordGame(props, ["camera", "bounce"]);
@@ -43,18 +48,35 @@ export function Safari(props: GameProps) {
   const [scene, setScene] = useState({ width: 0, height: 0 });
   const [photos, setPhotos] = useState<readonly ConceptId[]>([]);
   const [posing, setPosing] = useState<ConceptId>();
-  const { clock, still } = useClock(play.playing && Boolean(round) && !posing);
+  const strolling = play.playing && Boolean(round) && !posing;
+  const { clock, still } = useClock(strolling);
+  /** Goes up by one each time the pictures walk on. */
+  const [stop, setStop] = useState(0);
+  const at = useSharedValue(0);
+  const setOff = useRef(0);
   const flash = useSharedValue(0);
 
   const count = round?.choices.length ?? 3;
   const ready = play.playing && Boolean(round) && scene.width > 0;
-  const size = Math.min(118, still ? scene.width / count - 14 : 118, scene.height * 0.28);
+  const size = Math.min(118, scene.height * 0.28);
   const frame = size + 34;
   // Never two in the frame, and never an empty path for long.
   const gap = Math.max(frame, (scene.width + size + 20) / count);
   const path = (scene.height - BUTTON) * 0.56;
-  const xOf = (n: number) =>
-    still ? ((n + 0.5) * scene.width) / count : along(clock.value, n, gap, count) - size / 2 - 10;
+  const inFrame = (when: number) => round?.choices.find((_, n) => placeOf(when, n, count) === 0);
+
+  const walkTo = (next: number) => {
+    setOff.current = Date.now();
+    setStop(next);
+    at.value = still ? next : withTiming(next, { duration: WALK_MS });
+  };
+  useEffect(() => {
+    if (!strolling) return;
+    const timer = setTimeout(() => walkTo(stop + 1), WALK_MS + POSE_MS);
+    return () => clearTimeout(timer);
+    // Again at each stop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [strolling, stop]);
 
   const click = () => {
     audio.effect("camera");
@@ -70,10 +92,17 @@ export function Safari(props: GameProps) {
     play.hush();
     click();
     setPosing(id);
+    // Whatever was photographed is what stands in the frame.
+    const away = placeOf(stop, round.choices.indexOf(id), count);
+    if (away) walkTo(stop - away);
     const { correct, next } = playRound(game, id);
     if (!correct) {
       later(350, () => audio.effect("bounce"));
-      return void play.goOn(1100, next, () => setPosing(undefined));
+      return void play.goOn(1100, next, () => {
+        setPosing(undefined);
+        // On to the next picture at once, or quick presses would only ever photograph this one.
+        walkTo(stop - away + 1);
+      });
     }
     later(300, () => {
       audio.effect("right");
@@ -82,13 +111,11 @@ export function Safari(props: GameProps) {
     play.goOn(1700, next, () => setPosing(undefined));
   };
 
-  /** The camera takes whatever is in the frame. An empty photo costs nothing. */
+  /** The camera takes whatever is in the frame, or has only just left it. */
   const shoot = () => {
-    if (busy.current || !round) return;
-    const away = round.choices.map((id, n) => ({ id, off: Math.abs(xOf(n) - scene.width / 2) }));
-    const nearest = away.sort((a, b) => a.off - b.off)[0]!;
-    if (nearest.off < frame * 0.5) return photograph(nearest.id);
-    click();
+    const late = stop > 0 && Date.now() - setOff.current < LATE_MS;
+    const id = inFrame(late ? stop - 1 : stop);
+    if (id) photograph(id);
   };
 
   const flashing = useAnimatedStyle(() => ({ opacity: flash.value }));
@@ -105,12 +132,11 @@ export function Safari(props: GameProps) {
             <Walker
               key={id + game.index}
               clock={clock}
-              still={still}
+              at={at}
               n={n}
               gap={gap}
               count={count}
-              size={size}
-              place={((n + 0.5) * scene.width) / count - size / 2}
+              left={(scene.width - size) / 2}
               top={path - size / 2}
             >
               <Pressable
@@ -131,7 +157,6 @@ export function Safari(props: GameProps) {
                     />
                   </View>
                 </Wiggle>
-                {play.help && id === round.answer && <TappingHand style={styles.hand} />}
               </Pressable>
             </Walker>
           ))}
@@ -160,6 +185,7 @@ export function Safari(props: GameProps) {
             testID="camera"
           >
             <PaperArt facets={CAMERA} size={BUTTON} />
+            {play.help && inFrame(stop) === round.answer && <TappingHand style={styles.hand} />}
           </Pressable>
         </>
       )}
@@ -168,6 +194,7 @@ export function Safari(props: GameProps) {
           <Animated.View
             key={i}
             entering={ZoomIn.duration(300)}
+            testID="photo"
             style={[styles.photo, { transform: [{ rotate: `${(i % 3) * 5 - 5}deg` }] }]}
           >
             <ConceptArt conceptId={id} size={PHOTO - 8} />
@@ -180,29 +207,27 @@ export function Safari(props: GameProps) {
 
 function Walker({
   clock,
-  still,
+  at,
   n,
   gap,
   count,
-  size,
-  place,
+  left,
   top,
   children,
 }: {
   clock: SharedValue<number>;
-  still: boolean;
+  at: SharedValue<number>;
   n: number;
   gap: number;
   count: number;
-  size: number;
-  /** Where it stands when nothing moves. */
-  place: number;
+  /** Where it stands when it's in the frame. */
+  left: number;
   top: number;
   children: ReactNode;
 }) {
   const style = useAnimatedStyle(() => ({
     transform: [
-      { translateX: still ? place : along(clock.value, n, gap, count) - size - 10 },
+      { translateX: left + placeOf(at.value, n, count) * gap },
       { translateY: -Math.abs(Math.sin(clock.value / 170 + n)) * 5 },
       { rotate: `${Math.sin(clock.value / 170 + n) * 2.5}deg` },
     ],
@@ -215,7 +240,7 @@ const styles = StyleSheet.create({
   tree: { position: "absolute", top: "18%", right: "6%" },
   walker: { position: "absolute", left: 0 },
   card: { position: "absolute", top: 0, left: 0 },
-  hand: { right: 0, bottom: 4 },
+  hand: { right: -6, bottom: -4 },
   frame: { position: "absolute" },
   corner: { position: "absolute", width: 26, height: 26, ...EDGE },
   tl: { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5 },
