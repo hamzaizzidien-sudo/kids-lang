@@ -1,7 +1,8 @@
 import type { LanguagePack } from "@kids-lang/content-schema";
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
+import { setAudioModeAsync } from "expo-audio";
 import * as Speech from "expo-speech";
 import { audioAssets } from "../content";
+import { createClip, type Clip } from "./clips";
 import { lineFile } from "./lines";
 
 interface Spoken {
@@ -63,7 +64,7 @@ export function lineRef(text: string, character = "guide", locale = "en-GB"): st
  * Speech synthesis runs on the device. Listening to the child is in `useVoice`.
  */
 class AudioService {
-  private players = new Map<string, AudioPlayer>();
+  private players = new Map<string, Clip>();
   private words = new Map<string, Spoken>();
   private ready = false;
   /** Ends the clip that's playing. One voice at a time. */
@@ -91,7 +92,7 @@ class AudioService {
     for (const ref of refs) {
       if (this.players.has(ref) || PLACEHOLDER.test(ref) || ref.startsWith(TTS)) continue;
       const asset = audioAssets[ref];
-      if (asset !== undefined) this.players.set(ref, createAudioPlayer(asset));
+      if (asset !== undefined) this.players.set(ref, createClip(asset));
     }
   }
 
@@ -109,11 +110,11 @@ class AudioService {
 
   /** Plays what the child just said, once. */
   playRecording = async (uri: string): Promise<void> => {
-    const player = createAudioPlayer(uri);
+    const player = createClip(uri);
     await this.playThrough(player).finally(() => player.remove());
   };
 
-  private playThrough(player: AudioPlayer): Promise<void> {
+  private playThrough(player: Clip): Promise<void> {
     this.stop();
     return new Promise<void>((resolve) => {
       const done = () => {
