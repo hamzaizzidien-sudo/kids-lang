@@ -11,6 +11,14 @@ const scenes = readdirSync(join(content, "art"))
   .map((f) => [f, JSON.parse(readFileSync(join(content, "art", f), "utf8"))] as const);
 
 describe("moving pictures", () => {
+  it("of the story are all well formed", () => {
+    const dir = join(content, "art/story");
+    for (const name of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const { error } = Scene.safeParse(JSON.parse(readFileSync(join(dir, name), "utf8")));
+      expect(error?.message, name).toBeUndefined();
+    }
+  });
+
   it("are all well formed, and every word has one", () => {
     for (const [name, json] of scenes) {
       const { error } = Scene.safeParse(json);
@@ -80,5 +88,19 @@ describe("moving pictures", () => {
       ],
     };
     expect(stillOf(scene)).toEqual([{ points: "60,50 60,60 50,60", fill: "#000000" }]);
+  });
+
+  it("folds a piece flat on to its foot", () => {
+    const h: [number, number][] = [
+      [0, 0.1],
+      [1, 0.1],
+    ];
+    const tree: ScenePart = {
+      pivot: [50, 90],
+      move: { h },
+      facets: [["40,90 60,90 50,10", "#000000"]],
+    };
+    const [flat] = stillOf({ seconds: 1, still: 0, backdrop: [], parts: [tree] });
+    expect(flat!.points).toBe("40,90 60,90 50,82");
   });
 });

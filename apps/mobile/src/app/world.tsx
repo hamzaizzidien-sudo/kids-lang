@@ -1,12 +1,20 @@
 import { PaperCharacter } from "@kids-lang/characters";
-import { dayOf, dueWords, missionDone, todayFor } from "@kids-lang/engine";
+import {
+  dayOf,
+  dueWords,
+  missionDone,
+  storiesBefore,
+  storiesReached,
+  storyAfter,
+  todayFor,
+} from "@kids-lang/engine";
 import { BigButton, NextBar, colors, fonts, space } from "@kids-lang/ui";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { COURSE, SMOOTH_FOLD, units } from "../content";
+import { COURSE, SMOOTH_FOLD, stories, units } from "../content";
 import { ConceptArt, PaperArt } from "../content/art";
 import { hasReward, learningFor, useActiveProfile, useApp } from "../lib/store";
 import { useNarrator } from "../lib/useNarrator";
@@ -46,9 +54,14 @@ export default function World() {
   const at = waiting ?? current ?? COURSE.at(-1)!;
   const topic = topicOf(at);
   const step = units[topic]!.lessons.findIndex((l) => l.id === at);
+  const told = learning.told ?? [];
+  // A finished topic ends with a scene of the story.
+  const ending = waiting ? undefined : storyAfter(done, units, stories, told);
   const line = waiting
     ? t("world.crease")
-    : t("world.intro", { unit: t(`units.${units[topic]!.id}`) });
+    : ending
+      ? t("world.story")
+      : t("world.intro", { unit: t(`units.${units[topic]!.id}`) });
   const tamu = useNarrator(line, "explorer");
 
   useEffect(() => {
@@ -65,8 +78,15 @@ export default function World() {
   if (!profile) return <Redirect href="/" />;
   if (!profile.lang) return <Redirect href="/language" />;
   const due = dueWords(learning.progress, Date.now());
-  const play = (lessonId: string) =>
+  const watch = (ids: string[], lesson?: string) =>
+    router.push({ pathname: "/story", params: { ids: ids.join(), lesson } });
+  const play = (lessonId: string) => {
+    // The next lesson may have a scene of the story to go before it.
+    const before = lessonId === current ? storiesBefore(lessonId, units, stories, told) : [];
+    if (before.length) return watch(before, lessonId);
     router.push({ pathname: "/lesson/[lessonId]", params: { lessonId } });
+  };
+  const reached = storiesReached(done, units, stories, told);
   const today = todayFor(profile.rewards, dayOf(Date.now()), profile.id);
   const onCreased = () => setMade(waiting);
 
@@ -136,6 +156,8 @@ export default function World() {
                 greeting={captions && i === topic ? line : undefined}
                 tamu={i === topic ? tamu : undefined}
                 onPlay={play}
+                scenes={reached}
+                onWatch={watch}
               />
             ) : (
               <ClosedTopic key={unit.id} unit={unit} width={width} seed={i} />
@@ -174,6 +196,13 @@ export default function World() {
             label={t("world.makeCrease")}
             showLabel={captions}
             testID="make-crease"
+          />
+        ) : ending ? (
+          <NextBar
+            onPress={() => watch([ending])}
+            label={t("world.toStory")}
+            showLabel={captions}
+            testID="to-story"
           />
         ) : (
           current && (

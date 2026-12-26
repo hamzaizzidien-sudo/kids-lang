@@ -1,4 +1,4 @@
-import type { CharacterId, Concept, LanguagePack } from "@kids-lang/content-schema";
+import type { CharacterId, Concept, LanguagePack, Story } from "@kids-lang/content-schema";
 import { GAME_KINDS } from "@kids-lang/engine";
 import { badgeLine } from "../rewards/lines";
 import { enGB } from "./strings";
@@ -41,6 +41,12 @@ export const introLines = (
       ]),
   );
 };
+
+/** What the story's teller says, scene by scene. */
+export const storyLines = (stories: Iterable<Story>, uiLang = "en-GB") =>
+  [...stories].flatMap(({ teller, pages }) =>
+    pages.map((page) => ({ who: teller, line: page.line[uiLang] ?? "" })),
+  );
 
 /**
  * Every line each character can say. `pnpm make-voices` records them, and a test checks that none
@@ -104,6 +110,7 @@ export const linesFor = (
     reward.shiny,
     reward.hooray,
     world.crease,
+    world.story,
     missions.lessons,
     myWorld.intro,
     myWorld.want,

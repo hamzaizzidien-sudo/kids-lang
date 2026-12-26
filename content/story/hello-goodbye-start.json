@@ -1,0 +1,45 @@
+{
+  "id": "hello-goodbye-start",
+  "when": "start",
+  "unitId": "hello-goodbye",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.hello-goodbye-start.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_hello-goodbye-start-1.json",
+      "line": {
+        "en-GB": "This is the village gate, where friends say hello. It's trying to stand up. Up, up... flop!"
+      },
+      "sounds": [
+        {
+          "name": "unfold",
+          "at": 3.89
+        },
+        {
+          "name": "unfold",
+          "at": 5.39
+        },
+        {
+          "name": "flap",
+          "at": 6.44
+        }
+      ]
+    },
+    {
+      "art": "art/story/placeholder_hello-goodbye-start-2.json",
+      "line": {
+        "en-GB": "Who's that behind the bush? It's Scrunch! Oh! He rolled away."
+      },
+      "sounds": [
+        {
+          "name": "bounce",
+          "at": 3.0
+        },
+        {
+          "name": "crumple",
+          "at": 3.84
+        }
+      ]
+    }
+  ]
+}

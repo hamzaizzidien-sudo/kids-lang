@@ -39,7 +39,9 @@ export type Effect =
   | "roll"
   | "drumLow"
   | "drumMid"
-  | "drumHigh";
+  | "drumHigh"
+  | "crumple"
+  | "giggle";
 
 // For lines with no recording: each character gets its own device-voice pitch.
 const PITCH: Record<string, number> = {

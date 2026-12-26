@@ -10,6 +10,7 @@ import {
   type WordVoice,
 } from "./schemas";
 import { soundsAlike } from "./sounds";
+import type { Story } from "./story";
 
 export interface ContentBundle {
   manifest: ContentManifest;
@@ -18,6 +19,7 @@ export interface ContentBundle {
   lessons: Lesson[];
   profiles: AgeBandProfile[];
   packs: LanguagePack[];
+  stories?: Story[];
 }
 
 export type IssueRule =
@@ -37,7 +39,8 @@ export type IssueRule =
   | "template-not-allowed"
   | "too-many-choices"
   | "voice-clash"
-  | "sound-alikes";
+  | "sound-alikes"
+  | "word-too-soon";
 
 export interface Issue {
   severity: "error" | "warning";
@@ -212,6 +215,34 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
           `"${pack.lang}" lexeme "${conceptId}" has no transliteration`,
           packFile(pack),
         );
+      }
+    }
+  }
+
+  // The story: every scene has its pictures and sounds, and only uses words the child has met.
+  const course = [...units.values()].sort((a, b) => a.order - b.order);
+  for (const story of indexById(bundle.stories ?? [], "story", error).values()) {
+    const where = `Story "${story.id}"`;
+    const topic = course.findIndex((u) => u.id === story.unitId);
+    if (story.unitId && topic < 0) {
+      error("missing-unit", `${where} belongs to unknown unit "${story.unitId}"`);
+    }
+    const known = course
+      .slice(0, story.when === "end" ? topic + 1 : Math.max(0, topic))
+      .flatMap((u) => u.lessons.flatMap((l) => lessons.get(l.id)?.teaches ?? []));
+    checkArt(story.cover, where);
+    for (const page of story.pages) {
+      checkArt(page.art, where);
+      for (const { name } of page.sounds) {
+        const ref = `audio/sfx/${name}.mp3`;
+        if (options.assetExists && !options.assetExists(ref)) {
+          error("missing-asset", `${where}: sound "${ref}" does not exist`);
+        }
+      }
+      if (!page.word) continue;
+      checkWord(page.word, shipped, where);
+      if (!known.includes(page.word)) {
+        error("word-too-soon", `${where}: "${page.word}" hasn't been taught by then`);
       }
     }
   }

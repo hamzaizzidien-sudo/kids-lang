@@ -8,7 +8,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { loadContent } from "@kids-lang/content-schema/node";
-import { introLines, introducer, lineFile, linesFor } from "../apps/mobile/src/lib/lines";
+import {
+  introLines,
+  introducer,
+  lineFile,
+  linesFor,
+  storyLines,
+} from "../apps/mobile/src/lib/lines";
 import { albumPages, badgesOn } from "../apps/mobile/src/rewards/pages";
 
 interface Voice {
@@ -81,6 +87,9 @@ const badges = badgesOn(albumPages(bundle.units, bundle.lessons));
 for (const [who, lines] of Object.entries(linesFor(bundle.concepts, bundle.packs, badges))) {
   for (const line of lines)
     recordings.push(speech(lineFile(line, who), line, "en", voices.characters[who]!));
+}
+for (const { who, line } of storyLines(bundle.stories ?? [])) {
+  recordings.push(speech(lineFile(line, who), line, "en", voices.characters[who]!));
 }
 for (const [name, { prompt, seconds, peak }] of Object.entries({
   ...voices.effects,

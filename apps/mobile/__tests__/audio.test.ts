@@ -1,8 +1,8 @@
 import { createAudioPlayer } from "expo-audio";
 import * as Speech from "expo-speech";
-import { audioAssets, concepts, manifest, packs } from "../src/content";
+import { audioAssets, concepts, manifest, packs, stories } from "../src/content";
 import { audio, lineRef } from "../src/lib/audio";
-import { introLines, introducer, lineFile, linesFor } from "../src/lib/lines";
+import { introLines, introducer, lineFile, linesFor, storyLines } from "../src/lib/lines";
 import { BADGES } from "../src/rewards/badges";
 
 const LINES = linesFor(concepts.values(), packs.values(), BADGES);
@@ -23,6 +23,12 @@ describe("recordings", () => {
     const intros = Object.entries(introLines(concepts.values(), packs.values()));
     const wanted = intros.flatMap(([who, lines]) => lines.map((line) => lineFile(line, who)));
     expect(wanted.length).toBeGreaterThan(40);
+    expect(wanted.filter((ref) => !(ref in audioAssets))).toEqual([]);
+  });
+
+  it("has every line of the story", () => {
+    const wanted = storyLines(stories).map(({ who, line }) => lineFile(line, who));
+    expect(wanted.length).toBeGreaterThan(20);
     expect(wanted.filter((ref) => !(ref in audioAssets))).toEqual([]);
   });
 

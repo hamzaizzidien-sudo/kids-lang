@@ -1,0 +1,40 @@
+{
+  "id": "animals-start",
+  "when": "start",
+  "unitId": "animals",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.animals-start.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_animals-start-1.json",
+      "line": {
+        "en-GB": "This is the farm. The animals sleep in the big red barn."
+      },
+      "loop": true
+    },
+    {
+      "art": "art/story/placeholder_animals-start-2.json",
+      "line": {
+        "en-GB": "Look out! Scrunch is rolling down the hill, and he can't stop! Bump! Down goes the barn!"
+      },
+      "sounds": [
+        {
+          "name": "crumple",
+          "at": 0.9
+        },
+        {
+          "name": "crumple",
+          "at": 2.7
+        },
+        {
+          "name": "stack",
+          "at": 4.65
+        },
+        {
+          "name": "flap",
+          "at": 4.95
+        }
+      ]
+    }
+  ]
+}

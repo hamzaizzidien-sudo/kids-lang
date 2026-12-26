@@ -63,6 +63,8 @@ export interface Learning {
   stickers: ConceptId[];
   /** The activity that opened the last lesson, so the next one opens differently. */
   lastOpener?: ExerciseTemplate;
+  /** Scenes of the story that have been told. It's told afresh in each language. */
+  told?: string[];
 }
 
 export interface LessonResult extends Pick<LessonDone, "bigFold" | "firstTimeAt" | "exercises"> {
@@ -123,6 +125,8 @@ interface AppState {
   selectProfile(id: string): void;
   setLanguage(lang: string): void;
   finishLesson(result: LessonResult): void;
+  /** A scene of the story was watched, or skipped. */
+  tellStory(id: string): void;
   /** The game was played to its end. */
   finishGame(kind: GameKind, rounds: number): void;
   openBox(gift: Gift): void;
@@ -181,6 +185,7 @@ export const useApp = create<AppState>()(
           const learning = {
             ...p.learning,
             [p.lang]: {
+              ...cur,
               progress,
               completedLessons:
                 !lessonId || cur.completedLessons.includes(lessonId)
@@ -195,6 +200,14 @@ export const useApp = create<AppState>()(
           const rewards = rewardLesson(p.rewards, { ...played, profile, day, child: p.id });
           const badges = profile.rewards.includes("stickers") ? badgesFor(learning, rewards) : [];
           return { ...p, learning, rewards: addBadges(rewards, badges) };
+        });
+      },
+      tellStory(id) {
+        updateActive(set, get, (p) => {
+          const cur = learningFor(p, p.lang);
+          if (!p.lang || cur.told?.includes(id)) return p;
+          const told = [...(cur.told ?? []), id];
+          return { ...p, learning: { ...p.learning, [p.lang]: { ...cur, told } } };
         });
       },
       finishGame(kind, rounds) {

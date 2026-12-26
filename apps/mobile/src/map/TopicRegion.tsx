@@ -1,10 +1,10 @@
 import { PaperCharacter, type CharacterController } from "@kids-lang/characters";
-import type { Unit } from "@kids-lang/content-schema";
-import { AgainIcon, SpeechBubble, SpokenLine, colors, fonts } from "@kids-lang/ui";
+import type { Story, Unit } from "@kids-lang/content-schema";
+import { AgainIcon, BigButton, SpeechBubble, SpokenLine, colors, fonts } from "@kids-lang/ui";
 import { useMemo, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
-import { lessons } from "../content";
+import { lessons, stories, units } from "../content";
 import { ArtByRef, ConceptArt, PaperArt, UnfoldingArt } from "../content/art";
 import { CreaseGesture } from "./CreaseGesture";
 import { Medallion, type StopState } from "./Medallion";
@@ -17,6 +17,8 @@ const BIG_STAR = 132;
 const MODEL = 170;
 const BELOW_MODEL = 150;
 const CLOSED_HEIGHT = 250;
+/** Room for Tamu and what's being said. */
+const TAMU = 170;
 /** Wide screens have room for a second row of scenery at the edges. */
 const WIDE = 820;
 
@@ -42,6 +44,8 @@ export function OpenTopic({
   greeting,
   tamu,
   onPlay,
+  scenes = [],
+  onWatch,
 }: {
   unit: Unit;
   width: number;
@@ -55,6 +59,9 @@ export function OpenTopic({
   greeting?: string;
   tamu?: Ref<CharacterController>;
   onPlay: (lessonId: string) => void;
+  /** Scenes of the story the child has reached, in order. */
+  scenes?: readonly string[];
+  onWatch?: (ids: string[]) => void;
 }) {
   const { t } = useTranslation();
   const count = unit.lessons.length;
@@ -73,6 +80,10 @@ export function OpenTopic({
   const modelAt = stops[count]!;
   /** Where the child is now: Tamu waits there. */
   const here = pending ? pending.lesson : next;
+  const told = (when: Story["when"]) =>
+    stories.filter(
+      (s) => scenes.includes(s.id) && s.when === when && (s.unitId ?? units[0]?.id) === unit.id,
+    );
   const beside = (p: Point) => width / 2 + (p.x < width / 2 ? 0.27 : -0.27) * pathWidth(width);
 
   return (
@@ -151,9 +162,22 @@ export function OpenTopic({
         </Place>
       )}
 
+      <StoryButton
+        scenes={[...told("opening"), ...told("start")]}
+        onWatch={onWatch}
+        at={{ top: 12 }}
+      />
+      <StoryButton scenes={told("end")} onWatch={onWatch} at={{ bottom: 24 }} />
+
       {here >= 0 && (
         <View
-          style={[styles.tamu, { left: beside(stops[here]!) - 85, top: stops[here]!.y - 128 }]}
+          style={[
+            styles.tamu,
+            {
+              left: Math.min(Math.max(beside(stops[here]!) - TAMU / 2, 6), width - TAMU - 6),
+              top: stops[here]!.y - 128,
+            },
+          ]}
           pointerEvents="box-none"
         >
           {greeting ? (
@@ -214,6 +238,33 @@ export function ClosedTopic({ unit, width, seed }: { unit: Unit; width: number; 
   );
 }
 
+/** Watch a part of the story again. */
+function StoryButton({
+  scenes,
+  at,
+  onWatch,
+}: {
+  scenes: readonly Story[];
+  at: { top: number } | { bottom: number };
+  onWatch?: (ids: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const last = scenes.at(-1);
+  if (!last) return null;
+  return (
+    <View style={[styles.story, at]}>
+      <BigButton
+        onPress={() => onWatch?.(scenes.map((s) => s.id))}
+        label={t("story.again")}
+        size={64}
+        testID={`watch-${last.id}`}
+      >
+        <ArtByRef art={last.cover} size={48} />
+      </BigButton>
+    </View>
+  );
+}
+
 function TopicTitle({ children }: { children: string }) {
   return (
     <View style={styles.title}>
@@ -260,7 +311,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   titleText: { fontFamily: fonts.latin, fontSize: 20, lineHeight: 32, color: colors.ink },
-  tamu: { position: "absolute", width: 170, alignItems: "center" },
+  story: { position: "absolute", right: 16 },
+  tamu: { position: "absolute", width: TAMU, alignItems: "center" },
   quiet: { opacity: 0.3 },
   soon: { opacity: 0.55 },
 });

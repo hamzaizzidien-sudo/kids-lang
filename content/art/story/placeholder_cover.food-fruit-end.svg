@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <polygon points="19.4,39.8 8.6,3.8 41,23.6" fill="#CDC0E9" />
+  <polygon points="19.4,39.8 41,23.6 28.4,41.6" fill="#A298B8" />
+  <polygon points="80.6,39.8 91.4,3.8 59,23.6" fill="#AAA0C1" />
+  <polygon points="80.6,39.8 59,23.6 71.6,41.6" fill="#8F86A2" />
+  <polygon points="50,56 64.6,57.1 60.1,67.2" fill="#AA9FC1" />
+  <polygon points="50,56 60.1,67.2 46.8,70.8" fill="#B7ABCF" />
+  <polygon points="50,56 46.8,70.8 36,63.6" fill="#BAAFD3" />
+  <polygon points="50,56 36,63.6 36.5,47.5" fill="#BDB1D7" />
+  <polygon points="50,56 36.5,47.5 44.6,41.2" fill="#CFC2EB" />
+  <polygon points="50,56 44.6,41.2 59.5,44.8" fill="#D3C6F0" />
+  <polygon points="50,56 59.5,44.8 64.6,57.1" fill="#C7BAE1" />
+  <polygon points="64.6,57.1 77,57.1 72.5,69.1" fill="#AA9FC0" />
+  <polygon points="64.6,57.1 60.1,67.2 72.5,69.1" fill="#A79CBD" />
+  <polygon points="60.1,67.2 72.5,69.1 58.8,82.1" fill="#9C92B1" />
+  <polygon points="60.1,67.2 46.8,70.8 58.8,82.1" fill="#9D94B3" />
+  <polygon points="46.8,70.8 58.8,82.1 39.9,83.2" fill="#9A91AF" />
+  <polygon points="46.8,70.8 39.9,83.2 26.8,70.2" fill="#B0A5C7" />
+  <polygon points="46.8,70.8 36,63.6 26.8,70.2" fill="#AFA4C7" />
+  <polygon points="36,63.6 26.8,70.2 23.5,52.9" fill="#D0C3EC" />
+  <polygon points="36,63.6 36.5,47.5 23.5,52.9" fill="#D7CAF4" />
+  <polygon points="36.5,47.5 23.5,52.9 27.3,42.3" fill="#E0D2FE" />
+  <polygon points="36.5,47.5 27.3,42.3 41.5,30.3" fill="#D4C7F0" />
+  <polygon points="36.5,47.5 44.6,41.2 41.5,30.3" fill="#DACDF8" />
+  <polygon points="44.6,41.2 41.5,30.3 59.7,30.1" fill="#DFD1FC" />
+  <polygon points="44.6,41.2 59.5,44.8 59.7,30.1" fill="#C9BCE4" />
+  <polygon points="59.5,44.8 59.7,30.1 70.7,39.8" fill="#DED0FC" />
+  <polygon points="59.5,44.8 70.7,39.8 77,57.1" fill="#C7BBE2" />
+  <polygon points="59.5,44.8 64.6,57.1 77,57.1" fill="#B9ADD2" />
+  <polygon points="77,57.1 85.6,53.8 83.1,74.5" fill="#A89EBF" />
+  <polygon points="77,57.1 72.5,69.1 83.1,74.5" fill="#958BA9" />
+  <polygon points="72.5,69.1 83.1,74.5 70.5,81.7" fill="#8C839F" />
+  <polygon points="72.5,69.1 58.8,82.1 70.5,81.7" fill="#988EAC" />
+  <polygon points="58.8,82.1 70.5,81.7 59.2,90" fill="#988FAD" />
+  <polygon points="58.8,82.1 59.2,90 42.8,91.1" fill="#988FAD" />
+  <polygon points="58.8,82.1 39.9,83.2 42.8,91.1" fill="#8C849F" />
+  <polygon points="39.9,83.2 42.8,91.1 28.4,84.8" fill="#A69BBC" />
+  <polygon points="39.9,83.2 26.8,70.2 28.4,84.8" fill="#BCB1D6" />
+  <polygon points="26.8,70.2 28.4,84.8 18.5,69.7" fill="#C3B7DD" />
+  <polygon points="26.8,70.2 18.5,69.7 14,58.9" fill="#D8CAF5" />
+  <polygon points="26.8,70.2 23.5,52.9 14,58.9" fill="#E0D2FE" />
+  <polygon points="23.5,52.9 14,58.9 18,40.2" fill="#D8CBF5" />
+  <polygon points="23.5,52.9 27.3,42.3 18,40.2" fill="#DED1FC" />
+  <polygon points="27.3,42.3 18,40.2 26.4,29" fill="#F0E1FF" />
+  <polygon points="27.3,42.3 41.5,30.3 26.4,29" fill="#FCEDFF" />
+  <polygon points="41.5,30.3 26.4,29 39.9,20.7" fill="#F0E1FF" />
+  <polygon points="41.5,30.3 39.9,20.7 60.1,19.6" fill="#FDEEFF" />
+  <polygon points="41.5,30.3 59.7,30.1 60.1,19.6" fill="#F1E2FF" />
+  <polygon points="59.7,30.1 60.1,19.6 74.1,26.5" fill="#E1D3FF" />
+  <polygon points="59.7,30.1 70.7,39.8 74.1,26.5" fill="#D8CBF5" />
+  <polygon points="70.7,39.8 74.1,26.5 82.8,38.4" fill="#D9CBF6" />
+  <polygon points="70.7,39.8 82.8,38.4 85.6,53.8" fill="#C4B8DF" />
+  <polygon points="70.7,39.8 77,57.1 85.6,53.8" fill="#AEA3C5" />
+  <polygon points="30.2,52.4 38.5,44.1 46.8,52.4 38.5,60.7" fill="#FFFFFF" />
+  <polygon points="34,52.4 38.5,47.4 43,52.4 38.5,57.4" fill="#2B1D16" />
+  <polygon points="53.2,52.4 61.5,44.1 69.8,52.4 61.5,60.7" fill="#FFFFFF" />
+  <polygon points="57,52.4 61.5,47.4 66,52.4 61.5,57.4" fill="#2B1D16" />
+  <polygon points="39.2,66.1 60.8,66.1 50,74.7" fill="#8C3B2E" />
+  <polygon points="27.5,61.4 34.7,63.6 29.1,68.2" fill="#E9A3B0" />
+  <polygon points="72.5,61.4 65.3,63.6 70.9,68.2" fill="#E9A3B0" />
+</svg>

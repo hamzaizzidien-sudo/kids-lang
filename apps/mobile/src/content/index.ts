@@ -4,6 +4,7 @@ import {
   ContentManifest,
   LanguagePack,
   Lesson,
+  Story,
   Unit,
   type AgeBand,
   type ConceptId,
@@ -25,6 +26,15 @@ export const profiles = new Map(
 export const packs = new Map(
   rawContent.packs.map((p) => LanguagePack.parse(p)).map((p) => [p.lang, p]),
 );
+
+/** The story behind the course, scene by scene: the opening, then both ends of each topic. */
+export const stories = rawContent.stories
+  .map((s) => Story.parse(s))
+  .sort((a, b) => placeOf(a) - placeOf(b));
+function placeOf({ unitId, when }: Story) {
+  const unit = units.findIndex((u) => u.id === unitId);
+  return when === "opening" ? -1 : unit * 2 + (when === "end" ? 1 : 0);
+}
 
 export { audioAssets, paperArt, paperScenes };
 

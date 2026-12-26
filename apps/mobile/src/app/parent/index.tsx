@@ -79,12 +79,20 @@ export default function ParentSettings() {
           </>
         )}
         {active?.lang && (
-          <BigButton
-            onPress={() => router.push("/parent/games")}
-            label={t("parent.games")}
-            size={64}
-            testID="try-games"
-          />
+          <>
+            <BigButton
+              onPress={() => router.push("/parent/games")}
+              label={t("parent.games")}
+              size={64}
+              testID="try-games"
+            />
+            <BigButton
+              onPress={() => router.push("/parent/stories")}
+              label={t("parent.stories")}
+              size={64}
+              testID="watch-stories"
+            />
+          </>
         )}
         <BigButton
           onPress={() => router.push("/parent/microphone")}

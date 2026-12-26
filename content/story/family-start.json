@@ -1,0 +1,42 @@
+{
+  "id": "family-start",
+  "when": "start",
+  "unitId": "family",
+  "teller": "explorer",
+  "cover": "art/story/placeholder_cover.family-start.svg",
+  "pages": [
+    {
+      "art": "art/story/placeholder_family-start-1.json",
+      "line": {
+        "en-GB": "This is the paper house, where the family lives."
+      },
+      "sounds": [
+        {
+          "name": "unfold",
+          "at": 0.1
+        }
+      ],
+      "loop": true
+    },
+    {
+      "art": "art/story/placeholder_family-start-2.json",
+      "line": {
+        "en-GB": "Here comes Scrunch. Uh-oh... Ah, ah, ah... choo! He sneezed the house flat!"
+      },
+      "sounds": [
+        {
+          "name": "crumple",
+          "at": 0.21
+        },
+        {
+          "name": "whoosh",
+          "at": 4.2
+        },
+        {
+          "name": "flap",
+          "at": 4.62
+        }
+      ]
+    }
+  ]
+}

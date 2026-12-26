@@ -55,6 +55,7 @@ kids-lang/
     curriculum/                units, lessons, exercises (by age band)
     packs/{es,fr,ar,tr}/       lexemes per language
     voices.json                who sounds like what: ElevenLabs voice per character and language
+    story/                     the story behind the course, one JSON per scene
     audio/{es,fr,ar,tr}/       the chatterbox's words
     audio/en-GB/               the characters' lines
     audio/sfx/                 paper sounds, chimes and animal noises
@@ -128,6 +129,7 @@ Fail the build if any of these is true:
 - A shipped lexeme isn't `approved`. In dev, allow `draft` behind a flag.
 - An Arabic lexeme has no transliteration.
 - A shipped language has no `introducedBy` decision. In dev this is a warning.
+- A story scene uses a word that hasn't been taught by then, or lacks a picture or sound.
 - An exercise uses a template not allowed by its unit's age bands.
 
 ---
@@ -183,6 +185,13 @@ Rules live in `packages/engine/src/rewards.ts`, pure and given the day; the stor
 - **My paper world** (`app/my-world.tsx`): stars buy patterned papers (50) and scenery (150), which the child drags about. Tapping only tries a thing on; the gold button gets it. Things for sale are data in `apps/mobile/src/rewards/art.ts`.
 - **Sticker album** (`app/album.tsx`, rules in `packages/engine/src/album.ts`): a page per topic with a place for every word. A lesson gives a sticker for each new word; practice turns one shiny, so repeats are never wasted. Tapping a sticker says its word. A last page holds special stickers for milestones (topics finished, words known, chain lengths, a shiny page). Only milestones the built course can reach are shown, and one that's earned is kept even if a word fades.
 - Not built yet: outfits, gold folds, family missions, notes to grown-ups.
+
+### The story
+Scrunch, a grumpy ball of paper, flattened the paper land; the child's words fold it back up, and he turns out to be lonely, not bad. The whole arc is in the blueprint. **Built:** the opening, and both ends of the first four topics (9 scenes). Building a topic means adding its two scenes.
+- Each scene is data in `content/story/*.json` (schema `Story`): up to 4 moving pictures, each with one line, sounds, characters standing in it, and a word for the chatterbox to finish the line. Pictures live in `content/art/story`. A piece's `h` movement folds it flat and pops it up.
+- A scene's `word` must have been taught by then; the validator checks.
+- `storiesBefore` puts the opening and a topic's first scene before its first lesson. `storyAfter` offers the last scene on the map, by the Next button, once the topic is finished. Each is told once per language (`told`), and a button with Scrunch on the map plays it again. Grown-ups can watch any scene (`app/parent/stories.tsx`).
+- **Never frightening, never the child's fault, and nothing is taken from them.** Nobody is hurt or left sad. The story moves on with lessons, never with the paper chain, so a missed day costs nothing.
 
 ### Launch templates (3–5)
 `listenTap`, `whoSaidIt`, `dragMatch`, `sayIt`, `popBubbles`, `singAlong`, `storyMoment`.
@@ -290,7 +299,7 @@ interface CharacterController {
 - A wrong answer means the `silly` character (Kiko) does `oops()`, the correct item wiggles, and the child tries again.
 - A session is 5–6 exercises, then a game, then its stickers go into the album, then everyone celebrates what the child can now say (never a goodbye: the lesson ends on a high), then today's stars and paper chain, then a gift box if there is one, then the child makes the crease on the map (that is the world update).
 - Every character that comes on screen uses `appear()`, so the unfold is the app's signature moment. The `explorer` (Tamu) unfolds on the world map to introduce a new unit.
-- **Moving on is the child's choice.** `NextBar`, the same big green button, sits at the foot of every screen that can be left: new words, answered activities, sticker, celebration, crease and map. Green (`colors.go`) button means "next" and nothing else. Screens never move on by themselves.
+- **Moving on is the child's choice.** `NextBar`, the same big green button, sits at the foot of every screen that can be left: new words, answered activities, sticker, celebration, crease and map. Green (`colors.go`) button means "next" and nothing else. Screens never move on by themselves. (Pictures within one story scene do, like a film; it then waits.)
 - Leaving a lesson takes a hold-to-exit gesture, so accidental taps don't end it.
 - No streak loss is ever shown to a child.
 - **Words on screen** (`captions`, on by default, switched in the grown-ups' area) write out what is said, so an adult can help. Nothing may depend on the child reading. A word's meaning is held back while it would give the answer away.

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import type { z } from "zod";
 import { AgeBandProfile, Concept, ContentManifest, LanguagePack, Lesson, Unit } from "./schemas";
+import { Story } from "./story";
 import { validateContent, type ContentBundle, type Issue, type ValidateOptions } from "./validate";
 
 export interface LoadResult {
@@ -12,7 +13,8 @@ export interface LoadResult {
 
 /**
  * Reads and schema-checks everything under a content root:
- *   manifest.json, concepts/*.json, curriculum/{units,lessons,age-bands}/*.json, packs/<lang>/pack.json
+ *   manifest.json, concepts/*.json, curriculum/{units,lessons,age-bands}/*.json, packs/<lang>/pack.json,
+ *   story/*.json
  * Each file's name must match its id (or lang for packs).
  */
 export function loadContent(root: string): LoadResult {
@@ -93,6 +95,7 @@ export function loadContent(root: string): LoadResult {
     lessons: readDir(Lesson, "curriculum/lessons"),
     profiles: readDir(AgeBandProfile, "curriculum/age-bands"),
     packs,
+    stories: readDir(Story, "story"),
   };
   return { bundle, issues };
 }

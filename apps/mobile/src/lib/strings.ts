@@ -10,6 +10,12 @@ export const enGB = {
     play: "Play lesson {{number}}",
     makeCrease: "Make the crease",
     crease: "Run your finger along the line to make the crease!",
+    story: "You did it! Let's see what happened to Scrunch.",
+    toStory: "See the story",
+  },
+  story: {
+    next: "Next",
+    again: "Watch the story again",
   },
   units: {
     "hello-goodbye": "Hello and goodbye",
@@ -231,6 +237,8 @@ export const enGB = {
     captionsOff: "Words on screen: off",
     games: "Try the games",
     gamesHint: "Play any game with a few words. It doesn't earn or change anything.",
+    stories: "Watch the story",
+    storiesHint: "Every scene so far. Children see them as they reach each topic.",
     micOn: "Listening to your child: on",
     micOff: "Listening to your child: off",
     micHint: "Hears your child say each word, then plays their voice back to them.",

@@ -59,7 +59,10 @@ const facets = (ref: string) => {
 const artRefs = [
   ...bundle.concepts.map((c) => c.art),
   ...bundle.units.flatMap((u) => [u.worldArt, ...u.models]),
+  ...(bundle.stories ?? []).map((s) => s.cover),
 ];
+/** The story's pictures are only ever shown moving. */
+const storyArt = (bundle.stories ?? []).flatMap((s) => s.pages.map((p) => p.art));
 
 const packs = bundle.manifest.shippedPacks.map((lang) =>
   join(contentRoot, "packs", lang, "pack.json"),
@@ -75,6 +78,7 @@ export const rawContent = {
   lessons: ${list(json("curriculum/lessons"))},
   profiles: ${list(json("curriculum/age-bands"))},
   packs: ${list(packs)},
+  stories: ${list(json("story"))},
 };
 
 /** Audio ref (content-root relative) → bundled asset. */
@@ -92,7 +96,7 @@ ${artRefs.map((ref) => `  "${ref}": ${JSON.stringify(facets(ref))},`).join("\n")
 
 /** Art ref → the moving picture, for art that has one. */
 export const paperScenes: Record<string, Scene> = {
-${artRefs
+${[...artRefs, ...storyArt]
   .filter(sceneOf)
   .map((ref) => `  "${ref}": ${req(join(contentRoot, ref))} as Scene,`)
   .join("\n")}
