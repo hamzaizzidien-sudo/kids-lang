@@ -116,6 +116,12 @@ export default function ParentSettings() {
           size={64}
           color={colors.gold}
         />
+        <BigButton
+          onPress={() => router.push("/parent/move")}
+          label={t("parent.move")}
+          size={64}
+          testID="move"
+        />
         {__DEV__ && (
           <BigButton onPress={() => router.push("/dev/cast")} label={t("parent.cast")} size={64} />
         )}

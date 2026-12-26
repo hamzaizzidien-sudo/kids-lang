@@ -22,6 +22,7 @@ import {
 } from "@kids-lang/engine";
 import { getProfile } from "../content";
 import { badgesFor, taughtIn } from "../rewards/badges";
+import { mergePlayers, type Brought } from "./movePlayers";
 import { storage } from "./storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -75,6 +76,34 @@ export interface LessonResult extends Pick<LessonDone, "bigFold" | "firstTimeAt"
 const NO_LEARNING: Learning = { progress: {}, completedLessons: [], stickers: [] };
 const NEW_START = { learning: {}, rewards: NEW_REWARDS, world: { places: {} }, played: {} };
 
+/** Goes up when the shape of a saved player changes; upgradePlayers then has to handle the old one. */
+export const SAVE_VERSION = 5;
+
+/**
+ * Version 1 was the first prototype: its lessons and scores no longer exist, so keep the players and
+ * start their learning afresh. Version 2 had no rewards, and version 3 no album: every word already
+ * taught gets its sticker.
+ */
+export function upgradePlayers(players: ChildProfile[], version: number): ChildProfile[] {
+  return players.map((p) => {
+    const learning = version < 2 ? {} : { ...p.learning };
+    for (const [lang, was] of Object.entries(learning)) {
+      const missing = taughtIn(was.completedLessons).filter((w) => !was.stickers.includes(w));
+      learning[lang] = { ...was, stickers: [...was.stickers, ...missing] };
+    }
+    // An old "earned" is only about a lesson that's over.
+    const { earned, badges } = NEW_REWARDS;
+    const rewards = version < 3 ? NEW_REWARDS : { ...p.rewards, earned, badges };
+    return {
+      ...p,
+      world: version < 3 ? NEW_START.world : p.world,
+      played: version < 5 ? {} : p.played,
+      learning,
+      rewards: { ...rewards, badges: badgesFor(learning, rewards) },
+    };
+  });
+}
+
 interface AppState {
   profiles: ChildProfile[];
   activeId?: string;
@@ -88,6 +117,8 @@ interface AppState {
   microphone?: boolean;
   setMicrophone(on: boolean): void;
   addProfile(nickname: string, avatar: CharacterId): string;
+  /** Players brought from another device. Says what became of each. */
+  bringPlayers(players: readonly ChildProfile[]): Brought;
   removeProfile(id: string): void;
   selectProfile(id: string): void;
   setLanguage(lang: string): void;
@@ -125,6 +156,11 @@ export const useApp = create<AppState>()(
           ],
         }));
         return id;
+      },
+      bringPlayers(players) {
+        const { profiles, brought } = mergePlayers(get().profiles, players);
+        set({ profiles });
+        return brought;
       },
       removeProfile(id) {
         set((s) => ({
@@ -188,31 +224,11 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "kids-lang",
-      version: 5,
+      version: SAVE_VERSION,
       storage: createJSONStorage(() => storage),
-      // Version 1 was the first prototype: its lessons and scores no longer exist, so keep the
-      // players and start their learning afresh. Version 2 had no rewards,
-      // and version 3 no album: every word already taught gets its sticker.
       migrate: (saved, version) => {
         const state = saved as AppState;
-        const profiles = state.profiles.map((p) => {
-          const learning = version < 2 ? {} : p.learning;
-          for (const [lang, was] of Object.entries(learning)) {
-            const missing = taughtIn(was.completedLessons).filter((w) => !was.stickers.includes(w));
-            learning[lang] = { ...was, stickers: [...was.stickers, ...missing] };
-          }
-          // An old "earned" is only about a lesson that's over.
-          const { earned, badges } = NEW_REWARDS;
-          const rewards = version < 3 ? NEW_REWARDS : { ...p.rewards, earned, badges };
-          return {
-            ...p,
-            world: version < 3 ? NEW_START.world : p.world,
-            played: version < 5 ? {} : p.played,
-            learning,
-            rewards: { ...rewards, badges: badgesFor(learning, rewards) },
-          };
-        });
-        return { ...state, profiles };
+        return { ...state, profiles: upgradePlayers(state.profiles, version) };
       },
     },
   ),

@@ -68,6 +68,12 @@ export default function AddProfile() {
           disabled={!nickname.trim()}
           testID="save-profile"
         />
+        <BigButton
+          onPress={() => router.push("/parent/move")}
+          label={t("parent.moveHere")}
+          size={64}
+          testID="move"
+        />
       </ScrollView>
     </Screen>
   );
