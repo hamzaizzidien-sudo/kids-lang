@@ -1,6 +1,7 @@
 import { createGame, createRng, type GameKind, type WordGame } from "@kids-lang/engine";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { getPack, getProfile } from "../src/content";
+import { audio } from "../src/lib/audio";
 import { Frogs } from "../src/games/Frogs";
 import { Pond } from "../src/games/Pond";
 import { Lantern } from "../src/games/Lantern";
@@ -200,6 +201,22 @@ describe("end-of-lesson games", () => {
     await pass(3000);
     expect(screen.getByTestId("tally-0")).toBeTruthy();
   });
+
+  it("can be played with the camera alone, and a press is never wasted", async () => {
+    const { rounds } = await playing("safari", "walker-");
+    const click = jest.spyOn(audio, "effect");
+    for (let i = 0; i < 80 && !screen.queryByTestId("game-next"); i++) {
+      const before = click.mock.calls.filter(([name]) => name === "camera").length;
+      if (screen.queryByTestId("camera")) {
+        await fireEvent.press(screen.getByTestId("camera"));
+        expect(click.mock.calls.filter(([name]) => name === "camera")).toHaveLength(before + 1);
+      }
+      // Quick, impatient presses still get there.
+      await pass(2000);
+    }
+    expect(screen.getByTestId("game-next")).toBeTruthy();
+    expect(rounds).toHaveLength(8);
+  }, 30_000);
 
   it("never uses an animal that's one of the words", () => {
     expect(hopperFor(["animal.frog"])).not.toBe(hopperFor(words));

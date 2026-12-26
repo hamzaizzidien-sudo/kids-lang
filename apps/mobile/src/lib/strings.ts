@@ -41,6 +41,7 @@ export const enGB = {
     sayItTurn: "Your turn! Tap the microphone and say it.",
     sayItAloud: "Your turn! Say it out loud, then tap the tick.",
     sayItYou: "And now, here's you!",
+    micIsOff: "Grown-ups: turn on the microphone",
     sayItQuiet: "I can't hear you yet. Tap the microphone and try again!",
     correct: ["Yes!", "Well done!", "Brilliant!", "You did it!"],
     oops: "Oops! Try again!",
@@ -243,7 +244,14 @@ export const enGB = {
     micTurnOn: "Turn on the microphone",
     micNotNow: "Not now",
     micRefused:
-      "The microphone isn't available. Allow it for this app in your device's settings, then try again.",
+      "The microphone isn't available here. Allow it in your device's settings, then try again. If you opened this from a link inside another app, open it in your web browser instead.",
+    micTry: "It's on! Try it: tap the microphone and say something.",
+    micListening: "Listening… stop talking when you're done.",
+    micPlaying: "Here's what I heard…",
+    micWorks: "It works! Your child will hear their own voice like that.",
+    micQuiet: "I didn't hear anything. Try again, a little closer.",
+    micDone: "Done",
+    micTurnOff: "Turn it off",
     captionsHint: "Shows what the characters say, so a grown-up can read along and help.",
   },
 };

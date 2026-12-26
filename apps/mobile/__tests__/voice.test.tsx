@@ -66,6 +66,13 @@ describe("listening to a child", () => {
     expect(deleteRecording).toHaveBeenLastCalledWith(recorder.uri);
   });
 
+  it("doesn't blame the child when the microphone hears nothing at all", async () => {
+    decibels = -160;
+    const { got } = await start();
+    await pass(8000);
+    expect(got).toEqual([{ kind: "off" }]);
+  });
+
   it("says so when there's no microphone", async () => {
     recorder.prepareToRecordAsync.mockRejectedValueOnce(new Error("blocked"));
     expect((await start()).got).toEqual([{ kind: "off" }]);
@@ -73,6 +80,11 @@ describe("listening to a child", () => {
 });
 
 describe("the grown-ups' microphone page", () => {
+  beforeEach(() => {
+    jest.mocked(useAudioRecorder).mockReturnValue(recorder as never);
+    useApp.setState({ microphone: undefined });
+  });
+
   it("turns listening on only once the phone allows it", async () => {
     jest
       .mocked(requestRecordingPermissionsAsync)
@@ -82,6 +94,19 @@ describe("the grown-ups' microphone page", () => {
     await fireEvent.press(screen.getByTestId("mic-on"));
     expect(useApp.getState().microphone).toBe(false);
     expect(screen.getByTestId("mic-refused")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("mic-on"));
+    expect(useApp.getState().microphone).toBe(true);
+    // Now they can try it, or turn it off again.
+    expect(screen.getByTestId("mic-try")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("mic-stop"));
+    expect(useApp.getState().microphone).toBe(false);
+  });
+
+  it("isn't undone when the browser reloads the page to allow it", async () => {
+    jest
+      .mocked(requestRecordingPermissionsAsync)
+      .mockReturnValueOnce(new Promise(() => undefined) as never);
+    await render(<Microphone />);
     await fireEvent.press(screen.getByTestId("mic-on"));
     expect(useApp.getState().microphone).toBe(true);
   });

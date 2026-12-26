@@ -27,7 +27,7 @@ import {
   colors,
   space,
 } from "@kids-lang/ui";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -117,6 +117,9 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
   const [micFailed, setMicFailed] = useState(false);
   const micOn = Boolean(microphone) && !micFailed;
   const [speaking, setSpeaking] = useState<Speaking>("ready");
+  /** With a grown-up, turning on the microphone, and how often they've come back. */
+  const away = useRef(false);
+  const [back, setBack] = useState(0);
   /** Nobody was heard, so the child may move on without speaking. */
   const [mayPass, setMayPass] = useState(false);
   const [fold, setFold] = useState<Folding>("flat");
@@ -394,6 +397,28 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
     if (current() && !after) await respond({ type: "say" });
   };
 
+  /** The microphone is off, and a grown-up may not know it could be on. */
+  const askGrownUp = () => {
+    turn.current++;
+    audio.stop();
+    away.current = true;
+    router.push({ pathname: "/parent/gate", params: { next: "/parent/microphone" } });
+  };
+  useFocusEffect(
+    useCallback(() => {
+      if (!away.current) return;
+      away.current = false;
+      setMicFailed(false);
+      setBack((n) => n + 1);
+    }, []),
+  );
+  // Back from the grown-ups' area: ask again, now that the microphone may be on.
+  useEffect(() => {
+    if (back && view) void prompt(view);
+    // Once per return.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [back]);
+
   const playWord = (w: WordView) => {
     // The child asked for this word, so it goes ahead of the instruction.
     turn.current++;
@@ -522,6 +547,7 @@ function LessonPlayer({ lesson, lang }: { lesson: Lesson; lang: string }) {
             onSay={() => void sayIt()}
             speaking={micOn ? speaking : "aloud"}
             level={voice.level}
+            onAskGrownUp={askGrownUp}
           />
         )}
       </Fit>

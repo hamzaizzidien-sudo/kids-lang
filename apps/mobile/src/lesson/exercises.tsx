@@ -7,9 +7,20 @@ import type {
   ShadowMatchView,
   WordView,
 } from "@kids-lang/engine";
-import { BigButton, MicIcon, SpeakerIcon, TickIcon, Wiggle, colors, space } from "@kids-lang/ui";
+import {
+  BigButton,
+  MicIcon,
+  SpeakerIcon,
+  TickIcon,
+  Wiggle,
+  colors,
+  fonts,
+  radius,
+  space,
+} from "@kids-lang/ui";
 import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
@@ -85,13 +96,17 @@ export function SayIt({
   speaking,
   level,
   lang,
+  onAskGrownUp,
 }: ActivityProps & {
   state: ExerciseState & { view: SayItView };
   onSay: () => void;
   speaking: Speaking;
   /** How loud the child is, 0 to 1. */
   level: SharedValue<number>;
+  /** Off to the grown-ups' area, to turn on the microphone. */
+  onAskGrownUp: () => void;
 }) {
+  const { t } = useTranslation();
   const { prompt, direction } = state.view;
   return (
     <View style={styles.sayIt}>
@@ -120,6 +135,18 @@ export function SayIt({
         </BigButton>
         <Strips level={level} on={speaking === "listening"} mirrored />
       </View>
+      {speaking === "aloud" && !solved && (
+        <Pressable
+          onPress={onAskGrownUp}
+          hitSlop={12}
+          accessibilityRole="button"
+          style={styles.grownUp}
+          testID="mic-help"
+        >
+          <MicIcon size={26} color={colors.teal} />
+          <Text style={styles.grownUpText}>{t("lesson.micIsOff")}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -132,7 +159,7 @@ const STRIPS = [
 const STRIP = 60;
 
 /** Paper strips that grow with the child's voice, so they can see they're being heard. */
-function Strips({
+export function Strips({
   level,
   on,
   mirrored,
@@ -340,6 +367,18 @@ const styles = StyleSheet.create({
   drag: { gap: space.xl },
   sayIt: { alignItems: "center", gap: space.md },
   voice: { flexDirection: "row", alignItems: "center", gap: space.md },
+  grownUp: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    minHeight: 64,
+    paddingHorizontal: space.md,
+    borderWidth: 2,
+    borderColor: colors.ink,
+    borderRadius: radius.card,
+    backgroundColor: colors.card,
+  },
+  grownUpText: { fontFamily: fonts.latinRegular, fontSize: 18, color: colors.ink },
   strips: { flexDirection: "row", alignItems: "center", gap: 6 },
   mirrored: { transform: [{ scaleX: -1 }] },
   off: { opacity: 0 },
