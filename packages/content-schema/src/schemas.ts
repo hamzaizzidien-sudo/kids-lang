@@ -185,6 +185,12 @@ export const LanguagePack = z.strictObject({
   /** The language saying its own name, for the language picker. */
   nameAudio: AssetRef.optional(),
   direction: z.enum(["ltr", "rtl"]),
+  /**
+   * Who says "Look! A cat! In Turkish, we say…": Nilo, or the chatterbox in the voice that says the
+   * word. The owner decides for each language, after listening. Left out until they have, and Nilo
+   * says it meanwhile.
+   */
+  introducedBy: z.enum(["guide", "chatterbox"]).optional(),
   lexemes: z.record(ConceptId, Lexeme),
   overrides: z.strictObject({ lessons: z.array(Lesson).optional() }).optional(),
 });

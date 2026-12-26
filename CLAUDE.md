@@ -93,6 +93,7 @@ LanguagePack {
   nameIn: Record<UILang, string>              // { "en-GB": "Spanish" }
   variety?: string                            // e.g. "ar-MSA", "es-ES"
   direction: "ltr" | "rtl"
+  introducedBy?: "guide" | "chatterbox"       // the owner's decision; see "Who says what"
   lexemes: Record<ConceptId, Lexeme>
   overrides?: { lessons?: Lesson[] }          // language-specific extras (e.g. Arabic letters for 5–8)
 }
@@ -126,6 +127,7 @@ Fail the build if any of these is true:
 - Two words taught in the same lesson sound alike in any shipped language.
 - A shipped lexeme isn't `approved`. In dev, allow `draft` behind a flag.
 - An Arabic lexeme has no transliteration.
+- A shipped language has no `introducedBy` decision. In dev this is a warning.
 - An exercise uses a template not allowed by its unit's age bands.
 
 ---
@@ -207,6 +209,7 @@ The cast is final: five **folded-paper** animal narrators, faceted like origami.
 All five characters are animals, so an otter must never appear to call itself a cat.
 - **Characters speak the child's language** (instructions and praise). **The chatterbox**, a folded-paper fortune teller (`Chatterbox`), says every word in the new language. It is not an animal and not a sixth character.
 - **A new word is met in the child's own language first:** "Look! A cat!", "In Spanish, we say…", then the chatterbox says "gato" twice. `linesFor` builds these lines from the concepts and packs.
+- **Who says that introduction is the owner's decision, one language at a time.** Never choose it for them. For each new language, send a sample of both: Nilo introducing the word, and the chatterbox introducing it in the voice that says the word. Then set `introducedBy` in the pack to what they chose. Decided: Turkish, the chatterbox (Ece). Not decided yet: Spanish, French and Arabic, so Nilo introduces those for now.
 - `castFor` swaps a character out when their own animal is on the screen as a word (Zuzu for "rabbit", Kiko for "frog").
 - Only a character's own animal may ever be recorded in their voice.
 

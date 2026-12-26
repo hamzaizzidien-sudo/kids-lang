@@ -49,16 +49,23 @@ describe("seed content", () => {
   it("is valid in dev (draft allowed) with every audio file present", () => {
     const issues = validateContentDir(CONTENT, { allowDraft: true });
     expect(hasErrors(issues)).toBe(false);
-    expect(issues.map((i) => i.rule)).toEqual([
-      "not-approved",
-      "not-approved",
-      "not-approved",
-      "not-approved",
-    ]);
+    // What's still waiting for a person: words to listen to, and voices to choose.
+    expect(new Set(issues.map((i) => i.rule))).toEqual(
+      new Set(["not-approved", "voice-undecided"]),
+    );
   });
 
   it("is not shippable until native speakers approve it", () => {
     expect(rules(seed(), { allowDraft: false })).toContain("not-approved");
+  });
+
+  it("won't ship a language until someone has decided who introduces its words", () => {
+    const undecided = seed();
+    for (const pack of undecided.packs) delete pack.introducedBy;
+    const issues = validateContent(undecided).filter((i) => i.rule === "voice-undecided");
+    expect(issues.map((i) => i.severity)).toEqual(undecided.packs.map(() => "error"));
+    for (const pack of undecided.packs) pack.introducedBy = "guide";
+    expect(rules(undecided)).not.toContain("voice-undecided");
   });
 
   it("starts with people and social words, and explains every topic's place", () => {

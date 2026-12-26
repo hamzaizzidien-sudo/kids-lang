@@ -18,6 +18,30 @@ const speaking = [
 export const inLanguage = (pack: LanguagePack, uiLang: string) =>
   lesson.inLanguage.replace("{{language}}", pack.nameIn[uiLang] ?? "");
 
+/** Whose voice introduces a language's new words: Nilo's, or that language's own chatterbox. */
+export const introducer = (pack: LanguagePack) =>
+  pack.introducedBy === "chatterbox" ? `chatterbox-${pack.lang}` : "guide";
+
+/** What each chatterbox says in the child's own language, where it introduces the words. */
+export const introLines = (
+  concepts: Iterable<Concept>,
+  packs: Iterable<LanguagePack>,
+  uiLang = "en-GB",
+): Record<string, string[]> => {
+  const all = [...concepts];
+  return Object.fromEntries(
+    [...packs]
+      .filter((pack) => pack.introducedBy === "chatterbox")
+      .map((pack) => [
+        introducer(pack),
+        [
+          inLanguage(pack, uiLang),
+          ...all.filter((c) => pack.lexemes[c.id]).map((c) => c.intro[uiLang] ?? ""),
+        ],
+      ]),
+  );
+};
+
 /**
  * Every line each character can say. `pnpm make-voices` records them, and a test checks that none
  * is missing. A line that isn't here still works: the device's own voice says it.

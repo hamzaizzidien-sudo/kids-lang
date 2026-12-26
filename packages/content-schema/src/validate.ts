@@ -32,6 +32,7 @@ export type IssueRule =
   | "missing-audio"
   | "missing-asset"
   | "not-approved"
+  | "voice-undecided"
   | "missing-transliteration"
   | "template-not-allowed"
   | "too-many-choices"
@@ -213,6 +214,17 @@ export function validateContent(bundle: ContentBundle, options: ValidateOptions 
         );
       }
     }
+  }
+
+  // Rule: the owner has listened, and decided who introduces the words (undecided is allowed in dev).
+  for (const pack of shipped) {
+    if (pack.introducedBy) continue;
+    issues.push({
+      severity: options.allowDraft ? "warning" : "error",
+      rule: "voice-undecided",
+      message: `"${pack.lang}": the owner hasn't decided who introduces new words ("introducedBy")`,
+      file: packFile(pack),
+    });
   }
 
   // Rule: shipped lexemes must be approved (draft allowed in dev behind a flag).
