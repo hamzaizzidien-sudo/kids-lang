@@ -188,6 +188,7 @@ Rules live in `packages/engine/src/rewards.ts`, pure and given the day; the stor
 
 ### The story
 Scrunch, a grumpy ball of paper, flattened the paper land; the child's words fold it back up, and he turns out to be lonely, not bad. The whole arc is in the blueprint. **Built:** the opening, and both ends of the first four topics (9 scenes). Building a topic means adding its two scenes.
+- **Kiko tells it** (`teller`), in a steadier storytelling voice (`story` in `voices.json`). Don't write lines that ask for a whisper: the voice acts them out and becomes hard to hear.
 - Each scene is data in `content/story/*.json` (schema `Story`): up to 4 moving pictures, each with one line, sounds, characters standing in it, and a word for the chatterbox to finish the line. Pictures live in `content/art/story`. A piece's `h` movement folds it flat and pops it up.
 - A scene's `word` must have been taught by then; the validator checks.
 - `storiesBefore` puts the opening and a topic's first scene before its first lesson. `storyAfter` offers the last scene on the map, by the Next button, once the topic is finished. Each is told once per language (`told`), and a button with Scrunch on the map plays it again. Grown-ups can watch any scene (`app/parent/stories.tsx`).
@@ -207,7 +208,7 @@ The cast is final: five **folded-paper** animal narrators, faceted like origami.
 | --- | --- | --- | --- | --- |
 | `guide` | Nilo | otter | The Guide | Every instruction, pointing at choices |
 | `cheerleader` | Zuzu | rabbit | The Cheerleader | Right answers, rewards, end of lesson |
-| `silly` | Kiko | frog | The Silly friend | Wrong answers (oops and retry), songs |
+| `silly` | Kiko | frog | The Silly friend | Wrong answers (oops and retry), songs, telling the story |
 | `calm` | Mina | turtle | The Calm friend | Bedtime mode, and stepping in for Kiko |
 | `explorer` | Tamu | monkey | The Explorer | World map, introducing each new unit and its words |
 

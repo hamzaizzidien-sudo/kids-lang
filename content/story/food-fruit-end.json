@@ -2,7 +2,7 @@
   "id": "food-fruit-end",
   "when": "end",
   "unitId": "food-fruit",
-  "teller": "explorer",
+  "teller": "silly",
   "cover": "art/story/placeholder_cover.food-fruit-end.svg",
   "pages": [
     {

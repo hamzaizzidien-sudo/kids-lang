@@ -20,6 +20,7 @@ import { albumPages, badgesOn } from "../apps/mobile/src/rewards/pages";
 interface Voice {
   voice: string;
   style?: string;
+  stability?: number;
 }
 interface Sound {
   prompt: string;
@@ -44,20 +45,27 @@ const voices = JSON.parse(readFileSync(join(root, "voices.json"), "utf8")) as {
   model: string;
   characters: Record<string, Voice>;
   chatterbox: Record<string, Voice>;
+  /** How the teller sounds when telling the story, steadier than in a lesson. */
+  story: { style: string; stability: number };
   effects: Record<string, Sound>;
   /** Real-world sounds, such as a meow, for concepts with an `sfx`. */
   sounds: Record<string, Sound>;
 };
 const { bundle } = loadContent(root);
 
-const speech = (ref: string, text: string, lang: string, { voice, style }: Voice): Clip => ({
+const speech = (
+  ref: string,
+  text: string,
+  lang: string,
+  { voice, style, stability = 0.5 }: Voice,
+): Clip => ({
   ref,
   path: `text-to-speech/${voice}?output_format=mp3_44100_128`,
   body: {
     text: style ? `[${style}] ${text}` : text,
     model_id: voices.model,
     language_code: lang,
-    voice_settings: { stability: 0.5, similarity_boost: 0.75 },
+    voice_settings: { stability, similarity_boost: 0.75 },
   },
   loudness: -17,
   silence: "-45dB",
@@ -89,7 +97,9 @@ for (const [who, lines] of Object.entries(linesFor(bundle.concepts, bundle.packs
     recordings.push(speech(lineFile(line, who), line, "en", voices.characters[who]!));
 }
 for (const { who, line } of storyLines(bundle.stories ?? [])) {
-  recordings.push(speech(lineFile(line, who), line, "en", voices.characters[who]!));
+  recordings.push(
+    speech(lineFile(line, who), line, "en", { ...voices.characters[who]!, ...voices.story }),
+  );
 }
 for (const [name, { prompt, seconds, peak }] of Object.entries({
   ...voices.effects,
@@ -146,15 +156,20 @@ async function record({ ref, path, body, loudness, peak, silence }: Clip) {
   // Trim silence at both ends, so words follow on promptly, and make every clip as loud as the rest.
   const trim = `silenceremove=start_periods=1:start_threshold=${silence},areverse`;
   try {
-    let level = `loudnorm=I=${loudness}:TP=-1.5`;
-    if (peak !== undefined) {
+    // One steady gain for the whole clip. Levelling it as it goes makes the voice rise and fall.
+    let level: string;
+    if (peak === undefined) {
+      const look = ["-hide_banner", "-i", raw, "-af", "ebur128", "-f", "null", "-"];
+      const heard = [...(await runBoth("ffmpeg", look)).stderr.matchAll(/I: +(-?[\d.]+) LUFS/g)];
+      level = `volume=${loudness - Number(heard.at(-1)?.[1] ?? loudness)}dB,alimiter=limit=0.84:level=0`;
+    } else {
       // Loudness can't be measured well on a sound this short, so set its loudest moment instead.
       const look = ["-hide_banner", "-i", raw, "-af", "volumedetect", "-f", "null", "-"];
       const loudest = /max_volume: (-?[\d.]+) dB/.exec((await runBoth("ffmpeg", look)).stderr);
       level = `volume=${peak - Number(loudest?.[1] ?? 0)}dB`;
     }
     const filter = `${trim},${trim},apad=pad_dur=0.12,${level}`;
-    const out = ["-ar", "44100", "-ac", "1", "-b:a", "64k", "-map_metadata", "-1", file];
+    const out = ["-ar", "44100", "-ac", "1", "-b:a", "96k", "-map_metadata", "-1", file];
     await run("ffmpeg", [
       "-y",
       "-loglevel",
